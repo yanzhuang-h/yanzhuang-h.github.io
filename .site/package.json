@@ -34,6 +34,6 @@
   },
   "devDependencies": {
     "esbuild": "0.28.1",
-    "preact": "11.2.0"
+    "preact": "10.29.8"
   }
 }

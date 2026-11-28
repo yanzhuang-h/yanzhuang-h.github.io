@@ -17,7 +17,7 @@ comments: false
 </mountain-fold>
 <a href="https://github.com/yanzhuang-h/yanzhuang-h.github.io/blob/main/docs/history/2026-11-28-paper-mountain/components/PaperMountain.tsx">查看折山组件源码</a>
 </section>
-<script type="module" src="/js/paper-mountain.js"></script>
+<script type="module" src="/js/paper-mountain.js?v=2"></script>
 
 <section class="evolution-entry">
 <time datetime="2026-11-22">2026 年 11 月 22 日</time>
