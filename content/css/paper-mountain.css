@@ -1,0 +1,34 @@
+#paper-mountain { scroll-margin-top: 5rem; }
+mountain-fold { display: block; margin-block: 1.2rem; }
+.mountain-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 896 / 510;
+  overflow: hidden;
+  background: var(--paper);
+}
+.mountain-art { position: absolute; inset: 0; }
+#article-container .mountain-stage img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+mountain-fold label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: .55rem auto 0;
+  color: var(--muted);
+  font: 14px/1.5 var(--sans);
+}
+mountain-fold label[hidden], #article-container .mountain-stage img[hidden] { display: none; }
+mountain-fold input {
+  width: clamp(7rem, 31vw, 15rem);
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+mountain-fold input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

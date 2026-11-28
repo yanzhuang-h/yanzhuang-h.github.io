@@ -31,5 +31,9 @@
     "hexo-theme-butterfly": "5.7.2",
     "moment-timezone": "0.5.48",
     "yaml": "2.8.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "preact": "11.2.0"
   }
 }
