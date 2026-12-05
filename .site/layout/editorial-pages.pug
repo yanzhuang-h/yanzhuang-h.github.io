@@ -1,6 +1,15 @@
 extends includes/layout.pug
 
 block content
+  mixin workCover(work)
+    if work.fold_image
+      .fold-cover(aria-hidden='true')
+        img.fold-still(src=url_for(work.image) alt='' width='820' height='468' decoding='async')
+        .fold-sheet(style={ '--landscape': 'url("' + url_for(work.fold_image) + '")' })
+          each panel in [0, 1, 2, 3, 4, 5]
+            span.fold-panel(style={'--panel': panel})
+    else if work.image
+      img.work-cover(src=url_for(work.image) alt='' width='820' height='468' decoding='async')
   if page.type === 'editorial-home'
     article.editorial-home
       section.editorial-opening(aria-label='开场')
@@ -12,6 +21,19 @@ block content
           p.editorial-byline= config.author
         .editorial-landscape(aria-hidden='true')
       .editorial-shelves
+        section.editorial-selection(aria-labelledby='selected-title')
+          .editorial-section-header
+            h2#selected-title 文字
+            a.editorial-more(href=url_for('language/')) 全部文字
+              span(aria-hidden='true')  →
+          if page.selected.length
+            - const lead = page.selected[0]
+            article.editorial-entry.editorial-lead
+              time(datetime=lead.iso)= lead.iso.replace(/-/g, '.')
+              h3
+                a(href=url_for(lead.url))= lead.title
+              if lead.excerpt
+                p= lead.excerpt
         section.editorial-work-shelf(aria-labelledby='home-works')
           .editorial-section-header
             h2#home-works 作品
@@ -19,23 +41,23 @@ block content
               span(aria-hidden='true')  →
           if page.firstWork
             a.editorial-feature(href=url_for(page.firstWork.url))
-              if page.firstWork.image
-                img(src=url_for(page.firstWork.image) alt='' width='820' height='468' decoding='async')
+              +workCover(page.firstWork)
               h3= page.firstWork.title
               if page.firstWork.description
                 p= page.firstWork.description
-        section.editorial-selection(aria-labelledby='selected-title')
-          .editorial-section-header
-            h2#selected-title 文字
-            a.editorial-more(href=url_for('language/')) 全部文字
-              span(aria-hidden='true')  →
-          each note, i in page.selected
-            article.editorial-entry(class={ 'editorial-lead': i === 0 })
-              time(datetime=note.iso)= note.iso.replace(/-/g, '.')
-              h3
-                a(href=url_for(note.url))= note.title
-              if i === 0 && note.excerpt
-                p= note.excerpt
+              if page.firstWork.action
+                - const workAction = String(page.firstWork.action).replace(/\s*→\s*$/, '').trim()
+                if workAction
+                  p.editorial-feature-action #{workAction}
+                    span(aria-hidden='true')  →
+        if page.selected.length > 1
+          .editorial-notes(role='group' aria-label='更多文字')
+            p.notes-caption(aria-hidden='true') 更多文字
+            each note in page.selected.slice(1)
+              article.editorial-entry
+                time(datetime=note.iso)= note.iso.replace(/-/g, '.')
+                h3
+                  a(href=url_for(note.url))= note.title
   else if page.type === 'editorial-language'
     article.editorial-language
       .editorial-catalogue-head
@@ -59,16 +81,25 @@ block content
                 time(datetime=note.iso)= note.shortDate
                 a(href=url_for(note.url))= note.title
   else if page.type === 'editorial-works'
+    link(rel='stylesheet' href=url_for('css/work-catalogue.css'))
     article.editorial-works
       .editorial-catalogue-head
         h1 作品
       if page.works.length
         ul.editorial-works-list
           each work in page.works
-            li.editorial-work
-              h2
-                a(href=url_for(work.url))= work.title
-              if work.description
+            li.editorial-work(class={'work-with-cover': work.image})
+              a.work-main(href=url_for(work.url))
+                +workCover(work)
+                h2= work.title
+                if work.action
+                  span.work-action #{work.action} →
+              if work.links && work.links.length
+                ul.work-editions(aria-label=work.title + '的相关内容')
+                  each link in work.links
+                    li
+                      a(href=url_for(link.url))= link.label
+              else if work.description
                 p= work.description
       else
         p.editorial-empty 第一件作品正在准备中。

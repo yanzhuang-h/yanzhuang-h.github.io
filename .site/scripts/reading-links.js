@@ -21,6 +21,11 @@ function readingAuthor(page) {
 hexo.extend.filter.register('template_locals', function (locals) {
   const author = readingAuthor(locals.page);
   if (author && !locals.page.copyright_author) locals.page.copyright_author = author;
+  const page = locals.page;
+  if (locals.path === 'posts/84e116002afa105a.html') {
+    const url = this.extend.helper.get('url_for').call(this, 'evolution/#paper-mountain');
+    page.content += `<aside aria-label="相关作品"><a href="${escapeHTML(url)}">展开作品《手风琴折山》 →</a></aside>`;
+  }
   return locals;
 });
 

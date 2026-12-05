@@ -95,12 +95,16 @@ hexo.extend.filter.register('after_init', function () {
     // Only work pages deliberately placed in this site's public source join the catalogue.
     const publicWorks = locals.pages.toArray().filter(page => page.type === 'work' && isPublic(page)
       && /^works\/[^/]+\/index\.md$/i.test(page.source.replaceAll('\\', '/')));
-    const works = publicWorks.map(page => ({
+    const indexedWorks = publicWorks.map(page => ({
         title: page.title || page.source.replaceAll('\\', '/').split('/')[1],
         url: page.path.replace(/^\/+/, '').replace(/\/index\.html$/, '/'),
         description: typeof page.description === 'string' ? page.description : '',
       }))
       .sort((left, right) => left.title.localeCompare(right.title, 'zh-CN', { numeric: true }));
+    const curated = (this.config.editorial_works ?? [this.config.editorial_featured_work])
+      .filter(work => work?.url && work.title);
+    const curatedPaths = new Set(curated.map(work => this.route.format(work.url.split('#')[0])));
+    const works = [...curated, ...indexedWorks.filter(work => !curatedPaths.has(this.route.format(work.url)))];
 
     const page = { aside: false, top_img: false, comments: false };
     return [
@@ -109,7 +113,7 @@ hexo.extend.filter.register('after_init', function () {
       {
         path: 'index.html', layout: 'editorial-pages',
         data: { ...page, __index: true, current: 1, layout: 'home', type: 'editorial-home', selected,
-          firstWork: this.config.editorial_featured_work || works[0] },
+          firstWork: works[0] },
       },
       ...catalogues.map(({ name, slug, notes: articles }, i) => ({
         path: genreLinks[i].url + 'index.html', layout: 'editorial-pages',

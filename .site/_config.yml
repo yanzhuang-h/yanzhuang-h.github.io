@@ -1,11 +1,21 @@
 title: La Porte Étroite
 subtitle: 春和景明，波澜不惊
 editorial_opening:
-editorial_featured_work:
-  title: 我花76块，给自己的名字加了个.com
-  url: 'evolution/#paper-mountain'
-  image: img/paper-mountain-feature.jpg
-  description: 随笔 · 小红书图文 · 抖音短片
+# 第一件作品也在首页展出。
+editorial_works:
+  - title: 我花76块，给自己的名字加了个.com
+    url: 'evolution/#paper-mountain'
+    image: img/paper-mountain-feature.jpg
+    fold_image: img/banner.jpg
+    description: 随笔 · 小红书图文 · 抖音短片
+    action: 亲手展开这座山
+    links:
+      - label: 读随笔
+        url: 'posts/84e116002afa105a.html'
+      - label: 看小红书图文
+        url: 'https://www.xiaohongshu.com/discovery/item/6b0ae079000000001802a0b2?source=webshare&xhsshare=pc_web&xsec_token=AB2mkWVS8LjQPdXJsrOeS0OMiDAQKVmRsFORmqxa5OdqI=&xsec_source=pc_share'
+      - label: 看抖音短片
+        url: 'https://v.douyin.com/-rwfoUFIblI/'
 description: 学习、实践与生活的记录
 author: Zoney Hu
 language: zh-CN
