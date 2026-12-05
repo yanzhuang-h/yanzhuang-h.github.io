@@ -1,7 +1,21 @@
 (() => {
   const form = document.getElementById('guestbook-form');
+  if (!form) return;
+  const card = document.getElementById('guestbook-postcard');
+  const turn = document.getElementById('postcard-turn');
+  const writing = document.getElementById('postcard-writing');
+  const scenery = document.getElementById('postcard-scenery');
+  turn.hidden = false;
+  turn.addEventListener('click', () => {
+    const showScenery = scenery.hidden;
+    card.style.minHeight = showScenery ? card.offsetHeight + 'px' : '';
+    scenery.hidden = !showScenery;
+    writing.hidden = showScenery;
+    card.dataset.face = showScenery ? 'scenery' : 'writing';
+    turn.firstChild.textContent = showScenery ? '回到书写面 ' : '翻看山景 ';
+  });
   const configured = document.querySelector('meta[name="visit-endpoint"]')?.content.trim();
-  if (!form || !configured) return;
+  if (!configured) return;
   const url = new URL(configured.replace(/\/+$/, '') + '/letters', location.href);
   const production = ['https://huzhuangyan.com', 'https://www.huzhuangyan.com'].includes(location.origin);
   const loopback = host => ['127.0.0.1', 'localhost', '[::1]'].includes(host);
@@ -25,6 +39,7 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (fieldset.disabled) return;
+    status.classList.remove('letter-received');
     const message = fields.message.value.trim();
     if (!message) {
       status.textContent = '先写下你想说的话吧。';
@@ -50,6 +65,7 @@
         form.reset();
         lastPayload = undefined;
         submissionId = undefined;
+        status.classList.add('letter-received');
         status.textContent = visibility === 'public' ? '留言已收到，审核后可以出现在这里。' : '留言已收到，只有我能看到。';
       } else if (response.status === 429) {
         status.textContent = '寄得有些频繁，请稍等一分钟再寄。';
@@ -64,6 +80,7 @@
       fieldset.disabled = false;
     }
   });
+  document.getElementById('postcard-fallback').hidden = true;
   form.hidden = false;
 
   async function loadLetters() {

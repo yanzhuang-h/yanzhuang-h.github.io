@@ -2,7 +2,9 @@
   const key = 'visits.exclude';
   const checkbox = document.getElementById('exclude-visits');
   const status = document.getElementById('visit-preference-status');
+  const isLiveSite = location.origin === 'https://huzhuangyan.com';
   let skipForThisPage = false;
+  let countedThisView = false;
 
   function excluded() {
     try {
@@ -19,7 +21,8 @@
       checkbox.checked = saved || skipForThisPage;
       checkbox.disabled = false;
       status.textContent = skipForThisPage ? '本次已排除，浏览器未能保存设置。'
-        : saved ? '已排除此浏览器在全站的访问。' : '偏好只保存在当前浏览器。';
+        : !isLiveSite ? '这是本机预览，设置仅在预览中生效。'
+        : saved ? '此浏览器的访问已排除。' : '此浏览器的访问计入匿名统计。';
     } catch {
       checkbox.checked = true;
       checkbox.disabled = true;
@@ -49,7 +52,10 @@
     history.replaceState(history.state, '', location.pathname + location.search);
   }
 
-  checkbox?.addEventListener('change', () => savePreference(checkbox.checked));
+  checkbox?.addEventListener('change', () => {
+    savePreference(checkbox.checked);
+    if (!checkbox.checked) countView();
+  });
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) updatePreference();
   });
@@ -59,7 +65,8 @@
 
   function countView() {
     const endpoint = document.querySelector('meta[name="visit-endpoint"]')?.content;
-    if (location.origin !== 'https://huzhuangyan.com' || !endpoint || excluded()) return;
+    if (countedThisView || document.prerendering || !isLiveSite || !endpoint || excluded()) return;
+    countedThisView = true;
     fetch(endpoint + '/visit', {
       method: 'POST',
       credentials: 'omit',
@@ -73,6 +80,9 @@
   } else {
     countView();
   }
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) countedThisView = false;
+  });
   window.addEventListener('pageshow', event => {
     if (event.persisted) {
       updatePreference();
