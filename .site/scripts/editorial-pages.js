@@ -108,7 +108,8 @@ hexo.extend.filter.register('after_init', function () {
       { path: 'atom.xml', data: renderUpdatesFeed(this.config, [...posts, ...publicWorks], firstParagraph) },
       {
         path: 'index.html', layout: 'editorial-pages',
-        data: { ...page, __index: true, current: 1, layout: 'home', type: 'editorial-home', selected, firstWork: works[0] },
+        data: { ...page, __index: true, current: 1, layout: 'home', type: 'editorial-home', selected,
+          firstWork: this.config.editorial_featured_work || works[0] },
       },
       ...catalogues.map(({ name, slug, notes: articles }, i) => ({
         path: genreLinks[i].url + 'index.html', layout: 'editorial-pages',

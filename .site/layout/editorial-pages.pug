@@ -12,6 +12,18 @@ block content
           p.editorial-byline= config.author
         .editorial-landscape(aria-hidden='true')
       .editorial-shelves
+        section.editorial-work-shelf(aria-labelledby='home-works')
+          .editorial-section-header
+            h2#home-works 作品
+            a.editorial-more(href=url_for('works/')) 全部作品
+              span(aria-hidden='true')  →
+          if page.firstWork
+            a.editorial-feature(href=url_for(page.firstWork.url))
+              if page.firstWork.image
+                img(src=url_for(page.firstWork.image) alt='' width='820' height='468' decoding='async')
+              h3= page.firstWork.title
+              if page.firstWork.description
+                p= page.firstWork.description
         section.editorial-selection(aria-labelledby='selected-title')
           .editorial-section-header
             h2#selected-title 文字
@@ -24,17 +36,6 @@ block content
                 a(href=url_for(note.url))= note.title
               if i === 0 && note.excerpt
                 p= note.excerpt
-        section.editorial-work-shelf(aria-labelledby='home-works')
-          .editorial-section-header
-            h2#home-works
-              a(href=url_for('works/')) 作品
-                span(aria-hidden='true') →
-          if page.firstWork
-            .editorial-work
-              h3
-                a(href=url_for(page.firstWork.url))= page.firstWork.title
-              if page.firstWork.description
-                p= page.firstWork.description
   else if page.type === 'editorial-language'
     article.editorial-language
       .editorial-catalogue-head
