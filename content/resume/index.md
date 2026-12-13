@@ -6,9 +6,11 @@ comments: false
 ---
 
 <article class="profile-sheet resume-sheet" aria-labelledby="resume-title">
+<header class="resume-aside">
 <a href="/about/" class="back with-back">← 关于我</a>
 <h1 id="resume-title">呼庄严</h1>
 <p class="sub-intro">哈尔滨工程大学计算机科学与技术硕士在读。研究多变量时间序列异常检测，关注 Agent、Harness、后端开发和具身智能。正在寻找实习机会，倾向上海。</p>
+</header>
 <section class="section" aria-labelledby="experience">
   <h2 id="experience">实习经历</h2>
   <dl class="record">
@@ -31,7 +33,7 @@ comments: false
       <span class="resume-detail">基于 Spring AI 和 WebFlux 构建知识问答服务，按问题选择直接回答或调用工具，并流式返回结果。</span></dd>
     <dt class="date">2026.06 – 07</dt>
     <dd><strong><a href="https://github.com/yanzhuang-h/hmdp-plus">寻味 Taste</a></strong> <span class="resume-role">本地生活服务平台</span>
-      <span class="resume-detail">基于 Spring Boot、Redis 和 Kafka 实现优惠券秒杀，支持库存预扣、异步下单和订单对账。</span></dd>
+      <span class="resume-detail">基于 Spring Boot、Redis 和 Kafka 实现优惠券秒杀，支持库存预扣、异步下单和订单对账。 <a href="/works/#taste">作品页 →</a></span></dd>
   </dl>
 </section>
 <section class="section" aria-labelledby="background">
@@ -48,7 +50,7 @@ comments: false
   <dl class="record">
     <dt class="date">2026.11</dt>
     <dd><strong><a href="https://arxiv.org/abs/2611.06441" lang="en">Graph Foundation Models Can Become Effective Multivariate Time Series Anomaly Detectors</a></strong>
-      <span class="resume-detail">第一作者，TKDE 在投，arXiv 预印本已公开。用预训练图模型检测多传感器时间序列中的异常，并保留各传感器对判断的贡献。<a href="https://github.com/yanzhuang-h/GFM4MTSAD">研究代码</a></span></dd>
+      <span class="resume-detail">第一作者，arXiv 预印本已公开。用预训练图模型检测多传感器时间序列中的异常，并保留各传感器对判断的贡献。<a href="https://github.com/yanzhuang-h/GFM4MTSAD">研究代码</a> <a href="/works/#gfm4mtsad">作品页 →</a></span></dd>
   </dl>
 </section>
 <section class="section" aria-labelledby="honors">

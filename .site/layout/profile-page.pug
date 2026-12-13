@@ -16,16 +16,18 @@ block content
       | CSDN
 
   #page
+    if page.type === 'about' || page.type === 'resume'
+      link(rel="stylesheet" href=url_for('/css/portrait.css'))
     if page.type === 'subscribe'
-      link(rel="stylesheet" href=url_for('/css/subscribe.css?v=2'))
+      link(rel="stylesheet" href=url_for('/css/subscribe.css?v=3'))
       #article-container.container
         article.profile-sheet.newsletter(aria-labelledby="newsletter-title")
           h1#newsletter-title= page.title
+          != page.content
           nav.subscribe-platforms(id="在别处" aria-labelledby="subscribe-platforms-title")
             h2#subscribe-platforms-title 在这些平台关注我
             .about-contacts
               +platformLinks()
-          != page.content
     else
       #article-container.container!= page.content
       nav.about-contacts(id="在别处" aria-label="其他主页与联系方式")

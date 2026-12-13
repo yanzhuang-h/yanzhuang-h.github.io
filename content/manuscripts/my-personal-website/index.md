@@ -61,4 +61,4 @@ Kim在面试时被问道，what did u want ，，答案是 more。，想起准�
 
 神看着一切所造的都甚好。有晚上，有早晨，是第六日。
 
-*[返回《我的个人网站》](/posts/84e116002afa105a.html)*
+*[返回《我的个人网站》](/posts/84e116002afa105a.html#manuscript)*

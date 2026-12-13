@@ -23,19 +23,40 @@
 #post #post-info .post-title {
   display: block;
   overflow: visible;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
   color: var(--ink);
-  font: 600 clamp(28px, 4.6vw, 46px)/1.35 var(--serif);
+  font: 500 clamp(30px, 4.6vw, 46px)/1.35 var(--serif);
   letter-spacing: -.015em;
   overflow-wrap: anywhere;
   -webkit-line-clamp: unset;
 }
 
-#post #post-meta,
-#post #post-meta a {
+#post #post-info #post-meta,
+#post #post-info #post-meta a {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.65;
+}
+#post #post-meta .post-meta-icon { display: none; }
+#post #post-meta .post-meta-separator { padding-inline: .7em; color: var(--rule); }
+#post #post-meta .meta-firstline { display: flex; align-items: center; flex-wrap: wrap; }
+#post #post-meta .enter-reading {
+  margin: -4px 0 -4px auto;
+  padding: 8px 0 8px 8px;
+  font: inherit;
+  color: var(--accent);
+  background: transparent;
+  cursor: pointer;
+}
+#post .enter-reading:hover { text-decoration: underline; text-underline-offset: .25em; }
+body.read-mode { background: var(--paper); }
+body.read-mode .exit-readmode {
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--paper);
 }
 
 #post #article-container {
@@ -60,6 +81,55 @@
 
 #post #article-container p {
   margin-block: 0 1.1em;
+  text-wrap: pretty;
+}
+
+/* Published manuscripts sit just under the last line of the finished essay. */
+#post #article-container #manuscript {
+  position: relative;
+  margin: 2.2em 0 1.8em;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: 36vh;
+}
+#post #article-container #manuscript .paper-slip {
+  display: inline-flex;
+  align-items: center;
+  gap: .75em;
+  margin: -1px 0 0 4%;
+  padding: .95em 1.3em .88em;
+  color: var(--ink);
+  background: linear-gradient(#0001, transparent 8px), color-mix(in srgb, var(--paper) 86%, #b7975d);
+  border-inline-start: 3px solid var(--vermillion);
+  box-shadow: 0 4px 7px -5px #151d1990;
+  text-decoration: none;
+  font: 18px/1.3 "Kaiti SC", STKaiti, KaiTi, var(--serif);
+  transform-origin: center top;
+  transform: rotate(-1.6deg);
+}
+.paper-slip time { font: 14px/1.4 var(--serif); }
+#post #article-container .paper-slip:is(:hover,:focus-visible) span { text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) {
+  #manuscript .paper-slip { transition: transform .22s ease-out; }
+  #post #article-container #manuscript .paper-slip:is(:hover,:focus-visible) { transform: translateY(3px) rotate(0); }
+}
+#post #article-container .essay-work a {
+  display: inline-flex;
+  gap: .6em;
+  align-items: center;
+  font: 16px/1.55 var(--serif);
+}
+#post #article-container .essay-work a:not(.headerlink) { text-decoration: none; }
+#post #article-container .essay-work a:not(.headerlink):is(:hover,:focus-visible) { text-decoration: underline; }
+.essay-work a::before {
+  content: "";
+  width: 4.5em;
+  height: 2.7em;
+  background: url("../img/paper-mountain-feature.jpg") center / contain no-repeat;
+}
+#body-wrap.type-manuscript #article-container { font: 18px/1.95 var(--serif); }
+#body-wrap.type-manuscript .page-title { border-bottom: 1px solid var(--rule); padding-bottom: .5em; }
+@media (max-width: 520px) {
+  #body-wrap.type-manuscript .page-title { max-width: 100%; font-size: clamp(22px, 5.8vw, 29px); }
 }
 
 #post #article-container a:not(.headerlink),
@@ -123,6 +193,7 @@
 }
 
 #post .tag_share .post-meta__tags {
+  color: var(--accent);
   margin-inline-end: .9em;
   padding: 0;
   border: 0;
@@ -165,6 +236,28 @@
   text-decoration: underline;
   text-underline-offset: .2em;
 }
+#post .post-copyright__type:has(.copy-permalink),
+#post .post-copyright-info:has(.copy-permalink) {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  min-width: 0;
+}
+#post .post-copyright__type .post-copyright-meta { flex: none; }
+#post .post-copyright-info:has(.copy-permalink) a {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#post .copy-permalink {
+  flex: none;
+  min-width: 5em;
+  min-height: 36px;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+#post .copy-permalink:is(:hover,:focus-visible) { text-decoration: underline; }
 
 #post #article-container {
   --hl-bg: #f3f4ee;
@@ -292,7 +385,20 @@
   .content-history .content-history-entry { grid-template-columns: minmax(0, 1fr); }
 }
 
+#body-wrap ~ #rightside #rightside-config-hide,
+#body-wrap ~ #rightside #rightside-config { display: none; }
+#body-wrap ~ #rightside #go-up {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 15px;
+}
 @media (max-width: 700px) {
+  #body-wrap:is(.type-guestbook,.type-about,.type-editorial-language,.type-manuscript) ~ #rightside { display: none; }
   #body-wrap:is(.post, .type-resume) ~ #rightside {
     right: max(10px, env(safe-area-inset-right));
     bottom: max(14px, env(safe-area-inset-bottom));
@@ -304,20 +410,6 @@
   #body-wrap:is(.post, .type-resume) ~ #rightside.reading-deep {
     visibility: visible;
     opacity: 1;
-  }
-  #body-wrap:is(.post, .type-resume) ~ #rightside #rightside-config-hide,
-  #body-wrap:is(.post, .type-resume) ~ #rightside #rightside-config-show > :not(#go-up) {
-    display: none;
-  }
-  #body-wrap:is(.post, .type-resume) ~ #rightside #go-up {
-    width: 44px;
-    height: 44px;
-    margin: 0;
-    border: 1px solid var(--rule);
-    border-radius: 50%;
-    background: var(--paper);
-    color: var(--muted);
-    font-size: 15px;
   }
   #rightside #go-up:focus-visible {
     outline: 2px solid var(--accent);

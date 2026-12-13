@@ -1,0 +1,122 @@
+/* The dated notes share a spine. Each printed page links to its full-size plate. */
+#body-wrap.type-evolution #page {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto 40px;
+}
+#body-wrap.type-evolution .page-title {
+  margin: 0;
+  padding-top: clamp(36px, 5vw, 66px);
+  letter-spacing: .04em;
+  font: 500 clamp(42px, 5.7vw, 74px)/1.35 var(--serif);
+}
+#article-container .chronicle-intro {
+  margin: 10px 0 0;
+  padding-bottom: clamp(22px, 3vw, 34px);
+  color: var(--muted);
+  border-bottom: 1px solid var(--ink);
+  font: 17px/1.8 var(--serif);
+  text-wrap: pretty;
+}
+#article-container .evolution-entry {
+  --inset: clamp(30px, 3.5vw, 42px);
+  --space: clamp(36px, 5vw, 76px);
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 70px);
+  margin: 0;
+  padding: var(--space) 0 0 var(--inset);
+  border-top: 0;
+}
+#article-container .evolution-entry::before,
+#article-container .evolution-entry::after {
+  position: absolute;
+  content: "";
+  left: 7px;
+}
+#article-container .evolution-entry::before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--rule);
+}
+#article-container .evolution-entry:last-of-type::before {
+  height: calc(var(--space) + 10px);
+}
+#article-container .evolution-entry::after {
+  top: calc(var(--space) + 10px);
+  width: 9px;
+  height: 9px;
+  transform: translate(-45%, -50%) rotate(45deg);
+  background: var(--paper);
+  border: 1px solid var(--muted);
+}
+#article-container .evolution-entry:first-of-type::after,
+#article-container .evolution-entry:target::after {
+  border: 0;
+  width: 13px;
+  height: 13px;
+  background: linear-gradient(45deg, var(--kite) 50%, var(--kite-light) 50%);
+}
+#article-container .chronicle-text time {
+  display: block;
+  color: var(--muted);
+  font: 14px/20px var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .05em;
+}
+#article-container .chronicle-text h2 {
+  margin: 12px 0;
+  padding: 0;
+  color: var(--ink);
+  font: 500 clamp(29px, 3vw, 40px)/1.3 var(--serif);
+}
+#article-container .chronicle-text h2::before { display: none; }
+#article-container .chronicle-text p {
+  margin: .6em 0;
+  font: 17px/1.9 var(--serif);
+  text-wrap: pretty;
+}
+#article-container .chronicle-text > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  font: 14px/1.4 var(--sans);
+}
+.chronicle-text > a::after { content: "↗" / ""; margin-left: .35em; }
+#article-container .chronicle-print {
+  display: block;
+  padding: 7px;
+  border: 1px solid var(--rule);
+  box-shadow: 1px 5px 14px -8px #0a222964;
+  color: var(--ink);
+  background: var(--paper);
+  cursor: zoom-in;
+}
+#article-container .chronicle-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  border: 0;
+}
+#article-container .evolution-entry .mountain-stage img {
+  margin: 0;
+  height: 100%;
+  border: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #article-container .chronicle-print { transition: transform 260ms ease-out, box-shadow 260ms ease-out; }
+  #article-container .chronicle-print:is(:hover,:focus-visible) {
+    transform: translateY(-4px);
+    box-shadow: 1px 12px 18px -10px #0a22295e;
+  }
+}
+@media (max-width: 760px) {
+  #article-container .evolution-entry { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #article-container .chronicle-intro { font-size: 16px; }
+  #article-container .chronicle-text p { font-size: 16px; }
+  #article-container .chronicle-print { padding: 4px; }
+}

@@ -1,4 +1,5 @@
 ---
-title: 标签
+title: 主题索引
+layout: subject-index
 type: tags
 ---

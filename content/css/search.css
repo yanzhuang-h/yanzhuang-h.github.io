@@ -1,4 +1,22 @@
 /* Butterfly owns the dialog lifecycle; the public site supplies its reading layout. */
+#nav #search-button kbd { display: none; }
+@media (min-width: 800px) and (pointer: fine) {
+  #nav #search-button kbd {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--muted);
+    box-shadow: none;
+    text-align: center;
+    font: 13px/1.35 var(--sans);
+  }
+}
+#local-search .search-dialog, #local-search #search-mask {
+  animation-duration: 160ms !important;
+}
 #local-search .search-dialog {
   --panel-top: clamp(20px, 9vh, 96px);
   --panel-height: min(var(--search-height, 100vh), 100dvh);
@@ -45,6 +63,30 @@
 }
 #local-search .search-close-button:hover { color: var(--accent); }
 #local-search #loading-status, #local-search #loading-database { color: var(--muted); }
+#local-search #loading-database {
+  position: absolute;
+  top: clamp(18px, 3.5vw, 32px);
+  right: calc(clamp(18px, 3.5vw, 32px) + 44px);
+  font: 13px/42px var(--sans);
+}
+#local-search #loading-database ~ :is(.local-search-input, .search-shortcuts) { visibility: visible; }
+#local-search .search-shortcuts:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.45em;
+  margin: 10px 0 -9px;
+  font: 15px/1.5 var(--sans);
+}
+#local-search .search-shortcuts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: .27em;
+}
+#local-search .search-shortcuts a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 
 #local-search .local-search-input input {
   box-sizing: border-box;
@@ -167,6 +209,8 @@
     padding: 16px;
   }
   #local-search .search-nav { margin-bottom: 10px; }
+  #local-search .search-shortcuts:not([hidden]) { column-gap: 1.1em; font-size: 14px; }
+  #local-search #loading-database { top: 16px; right: 60px; }
   #local-search .ais-Pagination-link { min-width: 32px; height: 36px; }
 }
 

@@ -5,6 +5,12 @@
   const turn = document.getElementById('postcard-turn');
   const writing = document.getElementById('postcard-writing');
   const scenery = document.getElementById('postcard-scenery');
+  const message = document.getElementById('letter-message');
+  const updateLength = () => {document.getElementById('letter-limit').textContent = message.value.length + ' / ' + message.maxLength;};
+  message.addEventListener('input', updateLength);
+  message.form.addEventListener('reset', () => queueMicrotask(updateLength));
+  updateLength();
+
   turn.hidden = false;
   turn.addEventListener('click', () => {
     const showScenery = scenery.hidden;
@@ -12,7 +18,7 @@
     scenery.hidden = !showScenery;
     writing.hidden = showScenery;
     card.dataset.face = showScenery ? 'scenery' : 'writing';
-    turn.firstChild.textContent = showScenery ? '回到书写面 ' : '翻看山景 ';
+    turn.firstChild.textContent = showScenery ? '回到书写面 ' : '翻看正面 ';
   });
   const configured = document.querySelector('meta[name="visit-endpoint"]')?.content.trim();
   if (!configured) return;

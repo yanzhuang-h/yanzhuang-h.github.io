@@ -5,12 +5,17 @@ const path = require('node:path');
 const { stripHTML, unescapeHTML } = require('hexo-util');
 const { writingGenres } = require('../lib/writing-genres.cjs');
 const { renderUpdatesFeed } = require('../lib/updates-feed.cjs');
+const { projects } = require('../lib/featured-projects.json');
+const catalogueTitles = require('../lib/catalogue-titles.cjs');
 
 // The original Hexo welcome and image-test pages remain reachable at their old URLs.
 const utilityPosts = new Set(['posts/16107.html', 'posts/63534.html']);
 const openingEssay = 'posts/84e116002afa105a.html';
-const openingQuote = '而现在，如果要用一些文字来铺垫我往后的整个叙事，那我愿意用这一篇。';
-const featuredPaths = [openingEssay, 'posts/31824.html', 'posts/26966.html', 'posts/55839.html'];
+const openingQuote = '而现在，如果要用一些文字来铺垫我往后的整个叙事，';
+const emphasis = '那我愿意用这一篇。';
+const openingManuscript = 'manuscripts/my-personal-website/';
+const sketchNote = 'posts/29078.html';
+const featuredPaths = [openingEssay, sketchNote, 'posts/26966.html', 'posts/55839.html'];
 
 function firstParagraph(html) {
   const match = String(html || '').match(/<p\b[^>]*>([\s\S]*?)<\/p>/i);
@@ -33,7 +38,8 @@ function relatedTopics(notes, tags) {
   const ids = new Set(notes.map(note => note.id));
   const topics = tags.map(tag => {
     const posts = tag.posts.map(post => post._id).sort();
-    return { name: tag.name, url: tag.path, posts, count: posts.filter(id => ids.has(id)).length };
+    const selected = tag.posts.filter(post => ids.has(post._id)).sort('-date');
+    return { name: tag.name, url: tag.path, posts, count: selected.length, latest: selected.first() };
   }).filter(topic => topic.count);
   // These two tags originally annotated every chapter of the same Python series.
   const python = topics.find(topic => topic.name === 'python');
@@ -46,8 +52,15 @@ function relatedTopics(notes, tags) {
   return topics.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
 }
 
+hexo.extend.helper.register('entryLabel', post => catalogueTitles[post.path.replace(/^\/+/, '')] || [post.title]);
+hexo.extend.helper.register('readingShelves', (type, site) => {
+  const posts = site.posts.filter(post => post.published !== false && post.publish !== false && !post.draft
+    && !utilityPosts.has(post.path.replace(/^\/+/, ''))).toArray();
+  return relatedTopics(posts.map(post => ({id: post._id})), (type === 'tags' ? site.tags : site.categories).toArray());
+});
+
 hexo.extend.filter.register('after_init', function () {
-  for (const name of ['editorial-pages.pug', 'profile-page.pug']) {
+  for (const name of ['editorial-pages.pug', 'profile-page.pug', 'subject-index.pug']) {
     const template = fs.readFileSync(path.join(this.base_dir, 'layout', name), 'utf8');
     this.theme.setView(name, template);
   }
@@ -60,6 +73,14 @@ hexo.extend.filter.register('after_init', function () {
     const categories = locals.categories.filter(category => !Object.hasOwn(genreSlugs, category.name));
     return generateCategories.call(this, { ...locals, categories });
   });
+  // Reuse Hexo's original pagination, titles and URLs; replace only the page layout.
+  for (const name of ['tag', 'category', 'archive']) {
+    const generate = this.extend.generator.get(name);
+    this.extend.generator.register(name, async function (locals) {
+      const pages = await generate.call(this, locals);
+      return (pages || []).map(entry => ({ ...entry, layout: 'subject-index' }));
+    });
+  }
 
   // Reuse the configured Hexo index generator for every legacy pagination route.
   const generateIndex = this.extend.generator.get('index');
@@ -71,17 +92,26 @@ hexo.extend.filter.register('after_init', function () {
     const notes = [];
     for (const post of posts) {
       const url = post.path.replace(/^\/+/, '');
+      const [shortTitle, series] = catalogueTitles[url] || [post.title];
+      const quote = url === openingEssay && post.content?.includes(openingQuote + emphasis);
       const date = post.date.clone();
       if (this.config.timezone) date.tz(this.config.timezone);
       notes.push({
-        id: post._id, title: post.title, url, iso: date.format('YYYY-MM-DD'), year: date.format('YYYY'),
+        id: post._id, title: post.title, hasSketch: url === sketchNote, shortTitle, series, url, iso: date.format('YYYY-MM-DD'), year: date.format('YYYY'),
         shortDate: date.format('MM.DD'),
-        excerpt: url === openingEssay && post.content?.includes(openingQuote) ? openingQuote : firstParagraph(post.content),
+        excerpt: quote ? openingQuote : firstParagraph(post.content),
+        emphasis: quote ? emphasis : '',
         categories: post.categories.map(category => category.name),
       });
     }
 
     const selected = featuredPaths.map(url => notes.find(post => post.url === url)).filter(Boolean).slice(0, 3);
+    // Only offer a shortcut for a manuscript linked from the published article.
+    const essay = posts.find(post => post.path.replace(/^\/+/, '') === openingEssay);
+    if (selected[0]?.url === openingEssay && essay?.content.includes('href="/' + openingManuscript + '"')
+      && locals.pages.toArray().some(page => page.path === openingManuscript + 'index.html' && isPublic(page))) {
+      selected[0].manuscript = openingManuscript;
+    }
     for (const note of notes) {
       if (selected.length >= 3) break;
       if (!selected.includes(note)) selected.push(note);
@@ -106,6 +136,12 @@ hexo.extend.filter.register('after_init', function () {
     const curatedPaths = new Set(curated.map(work => this.route.format(work.url.split('#')[0])));
     const works = [...curated, ...indexedWorks.filter(work => !curatedPaths.has(this.route.format(work.url)))];
 
+    const mountain = works.find(work => work.fold_image);
+    const media = (mountain?.links || []).filter(link => link.url.startsWith('https://'))
+      .map(link => [link.label, link.url]);
+    const gallery = projects.map(project => project.id === 'site' && mountain
+      ? { ...project, mountain, headline: mountain.title, hint: mountain.action, links: [...project.links, ...media] }
+      : project);
     const page = { aside: false, top_img: false, comments: false };
     return [
       ...existing.filter(entry => this.route.format(entry.path) !== 'index.html'),
@@ -113,18 +149,23 @@ hexo.extend.filter.register('after_init', function () {
       {
         path: 'index.html', layout: 'editorial-pages',
         data: { ...page, __index: true, current: 1, layout: 'home', type: 'editorial-home', selected,
-          firstWork: works[0] },
+          gallery },
       },
       ...catalogues.map(({ name, slug, notes: articles }, i) => ({
         path: genreLinks[i].url + 'index.html', layout: 'editorial-pages',
         data: { ...page, title: slug ? name : '文字', type: 'editorial-language', count: articles.length,
           years: byYear(articles), genreLinks, currentGenre: name,
-          topics: slug ? relatedTopics(articles, locals.tags.toArray()) : [] },
+          topics: relatedTopics(articles, locals.tags.toArray()) },
       })),
       {
         path: 'works/index.html', layout: 'editorial-pages',
-        data: { ...page, title: '作品', type: 'editorial-works', works },
+        data: { ...page, title: '作品', type: 'editorial-works', gallery, works: works.filter(work => work !== mountain) },
       },
     ];
   });
+});
+
+hexo.extend.filter.register('_after_html_render', (html, { page }) => {
+  if (page?.type !== 'editorial-works') return html;
+  return html.replace(/<h1 class="title-seo">作品<\/h1>/, '');
 });

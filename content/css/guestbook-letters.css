@@ -1,16 +1,26 @@
-#body-wrap.type-guestbook #page { max-width: 940px; }
-#body-wrap.type-guestbook #content-inner { padding-block-start: clamp(32px, 5vw, 64px); }
-#article-container .guestbook-sheet { --card: #fffdf5; --edge: #c6c9b9; --ruling: #cfd4c3; }
-html[data-theme="dark"] #article-container .guestbook-sheet { --card: #25312a; --edge: #667365; --ruling: #445347; }
-.guestbook-sheet [hidden] { display: none !important; }
-#article-container .guestbook-intro {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 32px;
-  margin: 0 0 clamp(24px, 3vw, 38px); padding-bottom: 22px; border-bottom: 1px solid var(--rule);
+#body-wrap.type-guestbook #page { max-width: 1034px; }
+#body-wrap.type-guestbook #content-inner { padding-block-start: clamp(28px, 3.6vw, 50px); }
+#article-container .guestbook-sheet {
+  --card: var(--stationery); --edge: #c6c9b9; --ruling: #cfd4c3;
+  display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr);
+  gap: 0 clamp(32px, 4.5vw, 68px);
 }
-#article-container .guestbook-intro h1 { margin: 0; }
-#article-container .guestbook-intro .opening { color: var(--muted); }
+#article-container .guestbook-sheet > :is(.section,.back) { grid-column: 1/-1; }
+#article-container .guestbook-sheet > .back { justify-self: start; }
+html[data-theme="dark"] #article-container .guestbook-sheet { --edge: #657671; --ruling: #435756; }
+.guestbook-sheet [hidden] { display: none !important; }
+#article-container .guestbook-intro h1 { margin: 0 0 1.6rem; }
+#article-container .guestbook-intro .opening {
+  color: var(--muted); font-size: clamp(18px, 1.6vw, 22px); line-height: 1.9; text-wrap: balance;
+}
+.paper-flight { display: block; width: 94%; margin: 2.2em 0 0; color: var(--muted); overflow: visible; }
+.flight-route { opacity: .82; }
+.paper-plane { transform-origin: 78% 28%; }
+@media (min-width: 901px) {
+  .guestbook-intro .opening span { display: block; }
+}
 .postcard-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
-#article-container .guestbook-sheet #guestbook-letters { margin: 0; }
+#article-container .guestbook-sheet #guestbook-letters { margin: 0; scroll-margin-top: 1em; }
 #postcard-turn {
   min-height: 40px; padding: 4px 1px 4px 10px; color: var(--accent); background: transparent;
   font: 14px/1.5 var(--sans); cursor: pointer;
@@ -19,7 +29,12 @@ html[data-theme="dark"] #article-container .guestbook-sheet { --card: #25312a; -
 #postcard-turn:hover { text-decoration: underline; text-underline-offset: .3em; }
 .postcard {
   position: relative; display: grid; border: 1px solid var(--edge); background: var(--card);
-  box-shadow: 0 3px 0 -1px var(--card), 0 4px 0 -1px var(--edge), 0 9px 22px -16px #182f27;
+  box-shadow: 0 3px 0 -1px var(--card), 0 4px 0 -1px var(--edge), 2px 12px 28px -20px #182f27;
+}
+.postcard::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 4px; opacity: .88;
+  background: repeating-linear-gradient(-55deg,var(--accent) 0 12px,transparent 12px 20px,var(--kite) 20px 32px,transparent 32px 40px);
+  pointer-events: none;
 }
 .postcard fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .letter-sr-only, .letter-trap {
@@ -27,7 +42,7 @@ html[data-theme="dark"] #article-container .guestbook-sheet { --card: #25312a; -
 }
 .postcard-fields {
   display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
-  gap: clamp(24px, 4vw, 60px); padding: clamp(24px, 4vw, 50px);
+  gap: clamp(20px, 2.6vw, 36px); padding: clamp(26px, 3.3vw, 42px);
 }
 .postcard-body { align-self: start; min-width: 0; }
 .postcard-body label { display: block; margin-bottom: 12px; font: 500 clamp(22px, 2.3vw, 30px)/1.5 var(--serif); }
@@ -44,13 +59,19 @@ html[data-theme="dark"] #article-container .guestbook-sheet { --card: #25312a; -
   color: var(--muted); font: 14px/1.65 var(--sans);
 }
 .postcard-body small { display: block; margin-top: 6px; text-align: right; font-size: 12px; }
-.postcard-address { position: relative; min-width: 0; padding-left: clamp(20px, 3vw, 42px); border-left: 1px solid var(--ruling); }
+.postcard-address { position: relative; min-width: 0; padding-left: clamp(18px, 2.3vw, 32px); border-left: 1px solid var(--ruling); }
 .postage {
   display: grid; place-items: end center; width: 68px; height: 76px; margin: 0 0 16px auto;
-  padding: 0 3px 8px; color: #fff; background: #367b83 url("../img/banner.jpg") center 78% / auto 165%;
+  padding: 0 3px 8px; color: #fff; background: #367b83 url("../img/fold-landscape.webp") center 78% / auto 165%;
   border: 5px dotted var(--card); box-shadow: 0 0 0 1px var(--edge); transform: rotate(4deg);
 }
 .postage span { font: 14px/1.2 var(--serif); letter-spacing: .22em; text-shadow: 0 1px 3px #192e35; }
+.postage::before {
+  content: ""; position: absolute; top: 10%; right: 19%; width: 182%; aspect-ratio: 164 / 84;
+  background: url("../img/letter-postmark.svg") center / contain no-repeat;
+  pointer-events: none; opacity: .88; transform: rotate(-7deg);
+}
+[data-theme="dark"] .postage::before { filter: brightness(1.6) saturate(.8); }
 .postcard-recipient { margin-bottom: 14px; }
 .postcard-recipient small, .postcard-recipient span, .postcard-address label { display: block; }
 .postcard-recipient span { font: 22px/1.55 var(--serif); }
@@ -59,7 +80,7 @@ html[data-theme="dark"] #article-container .guestbook-sheet { --card: #25312a; -
 }
 .postcard-send {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 20px;
-  border-top: 1px solid var(--ruling); padding: 14px clamp(20px, 4vw, 50px);
+  border-top: 1px dashed var(--ruling); padding: 14px clamp(24px, 3.3vw, 42px);
 }
 #letter-privacy { color: var(--ink); }
 .letter-consent { display: inline-flex; align-items: baseline; gap: 7px; padding: 4px 0; cursor: pointer; }
@@ -68,47 +89,81 @@ html[data-theme="dark"] #article-container .guestbook-sheet { --card: #25312a; -
   min-height: 44px; padding: 6px 18px; border: 1px solid var(--accent); border-radius: 2px;
   background: var(--accent); color: var(--paper); font: 16px/1.5 var(--serif); cursor: pointer;
 }
-#guestbook-form button:hover { background: var(--ink); }
+#guestbook-form button:enabled:hover { background: var(--ink); }
+#guestbook-form button:disabled { opacity: .72; cursor: default; }
 #guestbook-form fieldset:disabled button { opacity: .68; cursor: wait; }
 #guestbook-form :is(input, textarea, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 #article-container #letter-status:not(:empty) { border-top: 1px dashed var(--edge); padding: 12px clamp(20px, 4vw, 50px); color: var(--accent); }
 .letter-received::before {
   content: "收讫" / ""; display: inline-block; padding: 0 4px; margin-inline-end: 10px;
-  border: 2px double currentColor; color: var(--accent); font: 16px/1.5 var(--serif); transform: rotate(-5deg);
+  border: 2px double currentColor; color: var(--vermillion); font: 16px/1.5 var(--serif); transform: rotate(-5deg);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .postcard[data-face="scenery"] .postcard-scenery, .postcard[data-face="writing"] #postcard-writing {
-    animation: turn-postcard .22s ease-out;
-    transform-origin: left center;
+  .paper-plane, #postcard-turn span, #guestbook-form button span { transition: transform .28s ease-out; }
+  #postcard-turn:is(:hover,:focus-visible) span { transform: rotate(145deg); }
+  #guestbook-form button:enabled:is(:hover,:focus-visible) span { display: inline-block; transform: translateX(4px); }
+  .guestbook-sheet:has(.letter-desk :focus-visible) .paper-plane { transform: translate(8px, -6px) rotate(-4deg); }
+  .letter-received::before { animation: letter-seal .38s ease-out; }
+  @keyframes letter-seal {
+    from { transform: scale(1.5) rotate(4deg); opacity: 0; }
+    60% { transform: scale(.92) rotate(-6deg); opacity: 1; }
   }
+  .postcard[data-face="scenery"] .postcard-scenery, .postcard[data-face="writing"] #postcard-writing {
+    animation: turn-postcard .36s cubic-bezier(.2,.75,.25,1);
+  }
+  .postcard[data-face="writing"] #postcard-writing { --turn: -27deg; }
   @keyframes turn-postcard {
-    from { opacity: .65; transform: perspective(900px) rotateY(-4deg); }
-    to { opacity: 1; transform: none; }
+    from { opacity: .35; transform: perspective(1500px) rotateY(var(--turn, 27deg)) scale(.96); }
+    to { opacity: 1; transform: perspective(1500px) rotateY(0) scale(1); }
   }
 }
 .postcard-scenery {
   display: grid; align-content: end; min-height: 260px; padding: clamp(22px, 4vw, 48px);
-  background: linear-gradient(to top, #0c242a84, transparent 45%), url("../img/banner.jpg") center 70% / cover;
+  background: linear-gradient(to top, #0c242aa6, transparent 40%), url("../img/kite-lake-small.webp") 70% center / cover;
 }
+.postcard[data-face="scenery"] { background-color: #f5eada; }
 #article-container .postcard-scenery p { color: #fffdf6; font: 500 clamp(20px, 3vw, 34px)/1.5 var(--serif); letter-spacing: .07em; }
-#postcard-fallback { padding: 24px clamp(20px, 4vw, 50px) 35px; }
+#postcard-fallback { padding: 28px clamp(20px, 4vw, 50px) 35px; }
 #article-container .guestbook-sheet .letter-alternatives { margin-top: 18px; }
 .letter-desk { margin-bottom: clamp(30px, 5vw, 64px); }
 #public-letters-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 280px),1fr)); gap: 20px 32px; padding: 0; list-style: none; }
-#public-letters-list li { margin: 0; padding: 8px 18px; list-style: none; border-left: 2px solid var(--ruling); }
+#public-letters-list li { margin: 0; padding: 18px 0; list-style: none; border-top: 1px dashed var(--ruling); }
 #public-letters-list li::before { display: none; }
 #public-letters-list .letter-body { white-space: pre-wrap; overflow-wrap: anywhere; }
-#public-letters-list .letter-credit { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; }
+#public-letters-list .letter-credit { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; }
+@media (max-width: 900px) {
+  #article-container .guestbook-sheet { display: block; }
+  #article-container .guestbook-intro {
+    display: grid; grid-template-columns: minmax(0, 1fr) min(24%, 176px); align-items: center;
+    gap: 10px 20px; padding-bottom: 26px; margin-bottom: 20px; border-bottom: 1px solid var(--rule);
+  }
+  #article-container .guestbook-intro h1 { margin: 0; }
+  .paper-flight { grid-column: 2; grid-row: 1 / 3; width: 100%; margin: 0; }
+}
 @media (max-width: 620px) {
-  #article-container .guestbook-intro { display: block; padding-bottom: 16px; }
-  #article-container .guestbook-intro .opening { margin-top: 8px; }
-  .postcard-fields { grid-template-columns: minmax(0,1fr); gap: 16px; padding: 20px; }
+  .postcard[data-face="scenery"] .postcard-scenery {
+    background: url("../img/kite-lake-small.webp") 76% center / auto min(48%, 60vw) no-repeat;
+    align-content: start;
+    padding-top: 11%;
+  }
+  #article-container .postcard-scenery p { color: #263f4a; font-size: 21px; }
+  #article-container .guestbook-intro { padding-bottom: 16px; gap: 8px; grid-template-columns: 1fr 34%; }
+  #article-container .guestbook-intro .opening { grid-column: 1/-1; font-size: 16px; text-wrap: balance; }
+  .paper-flight { grid-row: 1; }
+  .postcard-fields { grid-template-columns: minmax(0,1fr); gap: 16px; padding: 24px 20px 20px; }
   .postcard-address { display: grid; grid-template-columns: minmax(0,1fr) auto; padding: 0; border: 0; }
-  .postcard-address .postage { grid-column: 2; grid-row: 1 / 3; width: 44px; height: 50px; margin: 0 2px 0 16px; padding-bottom: 2px; }
+  .postcard-address .postage { grid-column: 2; grid-row: 1 / 3; width: 48px; height: 54px; margin: 0 2px 0 38px; padding-bottom: 2px; }
   .postcard-address .postage span { font-size: 11px; }
   .postcard-recipient { display: none; }
   #guestbook-form #letter-signature { grid-column: 1; }
   .postcard-body label { font-size: 22px; }
   #guestbook-form textarea { font-size: 16px; }
   .postcard-send { align-items: start; padding: 12px 20px 16px; gap: 8px; }
+}
+@media (max-width: 365px) {
+  .guestbook-intro .opening span { display: block; }
+  .paper-flight { stroke-width: 1.8px; }
+  #article-container .guestbook-sheet #guestbook-letters { font-size: 20px; }
+  .postcard-heading { gap: 4px; }
+  #postcard-turn { padding-left: 2px; }
 }

@@ -1,0 +1,79 @@
+{
+  "projects": [
+    {
+      "id": "gfm4mtsad",
+      "kind": "研究",
+      "title": "GFM4MTSAD",
+      "date": "2026.11",
+      "name": "多变量时间序列异常检测",
+      "art": "berries",
+      "description": "把不同传感器的时间序列表示成图，用预训练图模型检测异常，同时保留每个传感器对判断的贡献。",
+      "links": [
+        [
+          "读预印本",
+          "https://arxiv.org/abs/2611.06441"
+        ],
+        [
+          "研究代码",
+          "https://github.com/yanzhuang-h/GFM4MTSAD"
+        ],
+        [
+          "研究经历",
+          "/resume/#research"
+        ]
+      ],
+      "alt": "蓝莓排成一行，一颗树莓跳了起来。小人踮起脚，想用捕虫网接住它。",
+      "headline": "从时间序列里找异常",
+      "hint": "研究 · GFM4MTSAD",
+      "w": 1942,
+      "h": 809
+    },
+    {
+      "id": "taste",
+      "kind": "代码",
+      "title": "寻味 Taste",
+      "date": "2026.06 – 07",
+      "name": "本地生活服务平台",
+      "art": "tangerine",
+      "description": "用 Spring Boot、Redis 和 Kafka 处理优惠券秒杀，从预扣库存、异步下单到订单对账。",
+      "links": [
+        [
+          "项目代码",
+          "https://github.com/yanzhuang-h/hmdp-plus"
+        ],
+        [
+          "项目经历",
+          "/resume/#projects"
+        ]
+      ],
+      "alt": "小人顺着剥开的橘皮滑下来，帽子飞了，前面有一瓣橘子接着他。",
+      "headline": "寻味 Taste",
+      "hint": "代码 · 本地生活服务平台",
+      "w": 1983,
+      "h": 793
+    },
+    {
+      "id": "site",
+      "kind": "个人网站",
+      "title": "窄门",
+      "date": "2026.11",
+      "name": "La Porte Étroite",
+      "art": "lake",
+      "description": "从一篇随笔开始，给文字、研究和作品找一个共同的住处。最早的手稿、图文和短片都留在这里。",
+      "links": [
+        [
+          "建站随笔",
+          "/posts/84e116002afa105a.html"
+        ],
+        [
+          "手稿",
+          "/manuscripts/my-personal-website/"
+        ],
+        [
+          "改版记录",
+          "/evolution/"
+        ]
+      ]
+    }
+  ]
+}

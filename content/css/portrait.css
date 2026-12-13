@@ -1,0 +1,91 @@
+/* One leaf of a personal notebook, with a quieter CV behind it. */
+#body-wrap:is(.type-about,.type-resume) #page { max-width: 100%; }
+#body-wrap.type-about #content-inner { padding-top: clamp(38px, 4vw, 64px); }
+.about-intro, .about-columns { display: grid; align-items: center; grid-template-columns: 55fr 45fr; gap: 5%; }
+#article-container .self-portrait #about-title { margin-bottom: .65em; font: 700 clamp(29px,3.3vw,36px)/1.32 var(--sans); }
+#article-container .self-portrait .opening { font-size: clamp(17px,1.5vw,21px); line-height: 1.95; text-wrap: pretty; }
+#article-container .self-portrait blockquote { margin: clamp(28px,3vw,42px) 0 0; padding: 0; border: 0; }
+#article-container .self-portrait blockquote p { font: 500 clamp(28px,2.8vw,40px)/1.55 var(--serif); text-wrap: balance; }
+#article-container .self-portrait blockquote em { color: var(--accent); font-style: normal; position: relative; white-space: nowrap; }
+.self-portrait blockquote em::after {
+  content: ""; position: absolute; bottom: -.09em; left: -.05em; right: -.05em;
+  height: .12em; border-top: 2px solid var(--kite); border-radius: 55%; transform: rotate(-3deg);
+}
+#article-container .self-portrait cite { display: block; margin-top: 12px; }
+#article-container .door-leaf { display: block; justify-self: center; width: 100%; max-width: 435px; transform: rotate(3deg); }
+#article-container .door-leaf img { display: block; width: 100%; height: auto; margin: 0; border-radius: 0; }
+[data-theme="dark"] .door-leaf img { filter: brightness(.81) saturate(.85); }
+#article-container .about-columns { grid-template-columns: 65fr 35fr; align-items: start; gap: 8%; margin-top: clamp(44px,5vw,88px); }
+#article-container .self-portrait .section { padding: 28px 0 0; border-color: var(--accent); }
+#article-container .self-portrait .journal { grid-template-columns: auto minmax(0,1fr); gap: 12px 24px; }
+.self-portrait .invitation { padding-top: 17px; }
+#article-container .self-portrait details { margin-left: calc(3 * 14px + 24px); }
+#article-container .self-portrait summary { display: inline-flex; align-items: center; gap: 10px; font: 15px/2 var(--sans); list-style: none; }
+.self-portrait summary::-webkit-details-marker { display: none; }
+.self-portrait summary::before { content: ""; width: .6em; height: .6em; transform: rotate(45deg); border-top: 1px solid; border-right: 1px solid; }
+.self-portrait details[open] summary::before { transform: rotate(135deg); }
+.type-about .about-contacts, .type-resume .about-contacts { margin-top: 54px; }
+@media(prefers-reduced-motion:no-preference) {
+  .door-leaf { transition: transform .35s ease; }
+  #article-container .door-leaf:is(:hover,:focus-visible) { transform: rotate(0) translateY(-4px); }
+  .self-portrait summary::before { transition: transform .2s; }
+}
+@media(max-width: 735px) {
+  .about-intro { grid-template-columns: 53fr 47fr; gap: 0; position: relative; }
+  .intro-copy { grid-column: 1/-1; }
+  #article-container .self-portrait .opening { font-size: clamp(16px,4.3vw,19px); line-height: 1.8; }
+  #article-container .self-portrait .opening br { display: none; }
+  #article-container .self-portrait blockquote { margin-top: clamp(52px,15vw,104px); margin-bottom: clamp(30px,9vw,54px); }
+  #article-container .self-portrait blockquote p { font-size: clamp(19px, 5.32vw, 31px); line-height: 1.7; }
+  #article-container .self-portrait cite { font-size: 12px; }
+  #article-container .door-leaf { position: absolute; width: 52%; max-width: 294px; right: -3%; bottom: 0; }
+  #article-container .about-columns { display: block; margin-top: 32px; }
+  #article-container .self-portrait .section { padding-top: 21px; }
+  #article-container .self-portrait .section + .section { margin-top: 28px; }
+  .self-portrait .invitation br { display: none; }
+  .type-about .about-contacts, .type-resume .about-contacts { margin-top: 34px; }
+}
+@media(max-width: 369px) {
+  #article-container .door-leaf { width: 48%; }
+  #article-container .self-portrait blockquote p { font-size: 18px; }
+  #article-container .self-portrait .journal { gap: 10px 15px; }
+  #article-container .self-portrait details { margin-left: 57px; }
+}
+#body-wrap.type-resume #content-inner { padding-top: clamp(30px, 4vw, 56px); }
+#article-container .resume-sheet { display: grid; gap: 0 clamp(40px,6.2vw,82px); grid-template-columns: minmax(192px,26%) minmax(0,1fr); }
+.resume-sheet .resume-aside { grid-row: 1 / span 6; align-self: start; position: sticky; top: 38px; }
+#article-container .resume-sheet .back { margin-bottom: 1.25em; }
+#article-container .resume-sheet h1 { margin: 0 0 .65em; }
+.resume-sheet .sub-intro { font-size: 15px; line-height: 1.85; text-wrap: pretty; }
+.resume-index { display: grid; border-top: 1px solid var(--rule); margin-top: 1.5rem; padding-top: .85rem; }
+#article-container .resume-index a { width: fit-content; display: inline-flex; align-items: baseline; gap: 1.1em; padding-block: .55em; font-size: 14px; text-decoration: none; }
+#article-container .resume-index a span { color: var(--muted); font: italic 14px/1 Georgia,serif; }
+#article-container .resume-index a:is(:hover,:focus-visible) { text-decoration: underline; }
+#article-container .resume-index a[aria-current] span { color: var(--vermillion); }
+#article-container .resume-index a[aria-current] { font-weight: bold; }
+#article-container .resume-sheet .section { padding-block: 24px 30px; scroll-margin-top: 10px; }
+#article-container .resume-sheet .section:first-of-type { border-top: 1px solid var(--ink); }
+#article-container .resume-sheet h2 { font-size: 21px; }
+#article-container .resume-sheet .record { gap: 22px 1rem; grid-template-columns: 7.6em minmax(0,1fr); margin-top: 18px; }
+.resume-sheet .date { font-size: 13px; color: var(--muted); }
+.resume-sheet .resume-role { font-size: 14px; margin-left: .5em; }
+.resume-sheet .resume-detail { margin-top: .3em; font-size: 15px; line-height: 1.75; }
+@media(max-height:650px) { .resume-sheet .resume-aside { position: static; } }
+@media(max-width: 880px) {
+  #article-container .resume-sheet { display: block; }
+  .resume-sheet .resume-aside { position: static; }
+  #article-container .resume-index { display: flex; flex-wrap: wrap; gap: 0 1.5em; padding: 0 0 1.1em; border: 0; margin-top: 1em; }
+  #article-container .resume-index a { padding-block: .6em; }
+  #article-container .resume-index a span { display: none; }
+}
+@media(max-width: 585px) {
+  #article-container .resume-sheet .record { display: block; }
+  #article-container .resume-sheet .date { margin-bottom: .3em; }
+  #article-container .resume-sheet dd + .date { margin-top: 1.45em; }
+  #article-container .resume-sheet .section { padding-block: 1.35em; }
+}
+@media print {
+  .resume-index, .resume-sheet .back, #page-header, #footer, #rightside { display: none !important; }
+  #article-container .resume-sheet { display: block; }
+  #article-container .resume-sheet dd { break-inside: avoid; }
+}

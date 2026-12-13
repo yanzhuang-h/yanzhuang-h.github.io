@@ -1,10 +1,23 @@
 extends includes/layout.pug
 
 block content
+  mixin illustration(project, lazy)
+    - const image = url_for('img/' + project.art)
+    img.still(width=project.w height=project.h src=image+'-sm.webp' srcset=image+'-sm.webp 1080w, '+image+'.webp '+project.w+'w' sizes='(max-width:680px) 92vw,(min-width:1800px) 765px,44vw' alt=project.alt loading=lazy ? 'lazy' : undefined decoding='async')
+
+  mixin editions(work)
+    if work.links && work.links.length
+      ul.work-editions(aria-label=work.title + '的相关内容')
+        each link in work.links
+          li
+            a(href=url_for(link.url))= link.label
+    else if work.description
+      p= work.description
+
   mixin workCover(work)
     if work.fold_image
       .fold-cover(aria-hidden='true')
-        img.fold-still(src=url_for(work.image) alt='' width='820' height='468' decoding='async')
+        img.fold-still(src=url_for(work.image) alt='' width='820' height='468' loading='lazy' decoding='async')
         .fold-sheet(style={ '--landscape': 'url("' + url_for(work.fold_image) + '")' })
           each panel in [0, 1, 2, 3, 4, 5]
             span.fold-panel(style={'--panel': panel})
@@ -17,9 +30,15 @@ block content
           if config.editorial_opening
             p.editorial-message= config.editorial_opening
           else
-            p.editorial-verse= config.subtitle
-          p.editorial-byline= config.author
-        .editorial-landscape(aria-hidden='true')
+            p.editorial-verse
+              each line in config.subtitle.split(/(?<=，)/)
+                span= line
+          a.editorial-byline(href=url_for('about/')) #{config.editorial_signature || config.author}
+            span(aria-hidden='true')  ↗
+        a.editorial-landscape(href=url_for('guestbook/#guestbook-letters') aria-label='去访客簿寄一张明信片')
+          img(src=url_for('img/kite-lake.webp') srcset=url_for('img/kite-lake-small.webp')+' 1080w, '+url_for('img/kite-lake.webp')+' 2172w' sizes='(max-width: 680px) 100vw, (min-width: 1960px) 1230px, 65vw' width='2172' height='724' fetchpriority='high' alt='纸船停在山间的湖面上，船上的人放着一只红风筝。')
+          span.editorial-letter 寄张明信片
+            span(aria-hidden='true')  ↗
       .editorial-shelves
         section.editorial-selection(aria-labelledby='selected-title')
           .editorial-section-header
@@ -29,27 +48,44 @@ block content
           if page.selected.length
             - const lead = page.selected[0]
             article.editorial-entry.editorial-lead
-              time(datetime=lead.iso)= lead.iso.replace(/-/g, '.')
+              .entry-caption
+                if lead.categories.length
+                  span= lead.categories[0]
+                time(datetime=lead.iso)= lead.iso.replace(/-/g, '.')
               h3
                 a(href=url_for(lead.url))= lead.title
-              if lead.excerpt
+              if lead.emphasis
+                p.lead-quote
+                  | #{lead.excerpt}
+                  mark
+                    a(href=url_for(lead.url + '#leave-a-trace') aria-label='回到原文中的这一句')= lead.emphasis
+              else if lead.excerpt
                 p= lead.excerpt
+              if lead.manuscript
+                .essay-links
+                  a.read-essay(href=url_for(lead.url)) 读随笔 →
+                  a.read-essay(href=url_for(lead.manuscript)) 读手稿 →
         section.editorial-work-shelf(aria-labelledby='home-works')
           .editorial-section-header
             h2#home-works 作品
             a.editorial-more(href=url_for('works/')) 全部作品
               span(aria-hidden='true')  →
-          if page.firstWork
-            a.editorial-feature(href=url_for(page.firstWork.url))
-              +workCover(page.firstWork)
-              h3= page.firstWork.title
-              if page.firstWork.description
-                p= page.firstWork.description
-              if page.firstWork.action
-                - const workAction = String(page.firstWork.action).replace(/\s*→\s*$/, '').trim()
-                if workAction
-                  p.editorial-feature-action #{workAction}
+          .flip(role='group' aria-label='翻看作品')
+            .pictures(aria-live='polite' aria-atomic='true')
+              each project, index in page.gallery
+                a.print(href=url_for(project.mountain ? project.mountain.url : 'works/#' + project.id) hidden=index > 0)
+                  .illustration
+                    if project.mountain
+                      +workCover(project.mountain)
+                    else
+                      +illustration(project, index > 0)
+                  h3= project.headline
+                  span.cue #{project.hint}
                     span(aria-hidden='true')  →
+            .flip-tools(hidden)
+              button(type='button' aria-label='上一件作品' data-step='-1') ←
+              span(aria-hidden='true')= '01 / ' + String(page.gallery.length).padStart(2, '0')
+              button(type='button' aria-label='下一件作品' data-step='1') →
         if page.selected.length > 1
           .editorial-notes(role='group' aria-label='更多文字')
             p.notes-caption(aria-hidden='true') 更多文字
@@ -57,49 +93,117 @@ block content
               article.editorial-entry
                 time(datetime=note.iso)= note.iso.replace(/-/g, '.')
                 h3
-                  a(href=url_for(note.url))= note.title
+                  a(href=url_for(note.url) title=note.hasSketch ? note.shortTitle : note.title)= note.shortTitle
+                  if note.hasSketch
+                    a.diary-detail(href=url_for(note.url + '#sketch')) 看草图 ↗
+    script(defer src=url_for('js/author.js'))
   else if page.type === 'editorial-language'
-    article.editorial-language
-      .editorial-catalogue-head
+    link(rel='stylesheet' href=url_for('css/library.css'))
+    article.editorial-language.library
+      .library-spine
         h1= page.title
-        p.editorial-count= page.count + ' 篇'
-      nav.editorial-filters(aria-label='文字体裁')
-        each genre in page.genreLinks
-          a(href=url_for(genre.url) aria-current=genre.name === page.currentGenre ? 'page' : undefined)= genre.name
-        a.editorial-topic-index(href=url_for('tags/')) 主题索引
-      if page.topics.length
-        nav.editorial-topics(aria-label='相关主题')
-          span 相关主题
-          each topic in page.topics
-            a(href=url_for(topic.url))= topic.name
-      each group in page.years
-        section.editorial-year(aria-labelledby='year-' + group.year)
-          h2(id='year-' + group.year)= group.year
-          ul.editorial-titles
-            each note in group.posts
-              li
-                time(datetime=note.iso)= note.shortDate
-                a(href=url_for(note.url))= note.title
+        img.nib.bookmark(src=url_for('img/bookmark.webp') alt='小人踩着红书签，沿卷起的书页冲浪。' width=1080 height=514)
+        nav.editorial-filters(aria-label='文字体裁')
+          each genre in page.genreLinks
+            a(href=url_for(genre.url) aria-current=genre.name === page.currentGenre ? 'page' : undefined)= genre.name
+          a.editorial-topic-index(href=url_for('tags/')) 主题索引
+        if page.topics.length
+          nav.editorial-topics(aria-label='相关主题')
+            each topic in page.topics
+              a(href=url_for(topic.url))= topic.name
+                small= topic.count
+      .library-body
+        .library-order
+          span= '共 ' + page.count + ' 篇'
+          if page.count > 1
+            button(type='button' id='book-order' hidden) 从最早读起 ↑
+        each group in page.years
+          section.editorial-year(aria-labelledby='year-' + group.year)
+            h2(id='year-' + group.year)= group.year
+            ul.editorial-titles
+              each note in group.posts
+                li
+                  time(datetime=note.iso)= note.shortDate
+                  a(href=url_for(note.url) title=note.title)
+                    span= note.shortTitle
+                    if note.series
+                      small= note.series
+                    else if note.emphasis
+                      small.library-quote= note.emphasis
+    if page.count > 1
+      script(defer src=url_for('js/library.js'))
   else if page.type === 'editorial-works'
     link(rel='stylesheet' href=url_for('css/work-catalogue.css'))
+    if page.gallery.some(project => project.mountain) || page.works.some(work => work.fold_image)
+      link(rel='stylesheet' href=url_for('css/paper-mountain.css'))
+      script(type='module' src=url_for('js/paper-mountain.js?v=2'))
+      script(type='module' src=url_for('js/fold-controls.js'))
     article.editorial-works
-      .editorial-catalogue-head
+      header.body-title
         h1 作品
+        nav.register(aria-label='作品目录')
+          each project in page.gallery
+            a(href='#' + project.id)= project.title
+      each project, index in page.gallery
+        section.spread(id=project.id aria-labelledby='title-' + project.id)
+          .folio-plate(class=project.art)
+            if project.art === 'lake'
+              a(href=url_for('evolution/') aria-label='查看窄门的改版记录')
+                img(width=1600 height=740 src=url_for('img/kite-lake.webp') alt='湖中纸船和红风筝')
+            else
+              +illustration(project, index > 0)
+          .folio-copy
+            .kind
+              span= project.kind
+              span= project.date
+            h2(id='title-' + project.id)= project.title
+            p.alt-title= project.name
+            p.blurb= project.description
+            nav.paths
+              each link in project.links
+                - const external = link[1].startsWith('https://')
+                a(href=url_for(link[1]) target=external ? '_blank' : undefined rel=external ? 'noopener noreferrer' : undefined)= link[0]
+                  span(aria-hidden='true')= external ? ' ↗' : ' →'
+            if project.mountain
+              details#fold
+                summary 手风琴折山
+                mountain-fold
+                  .mountain-stage(role='img' aria-label='旧首页的青蓝色山景，沿五道折痕交替折叠。')
+                    img(src=url_for(project.mountain.fold_image) width='896' height='510' alt='')
+                    .mountain-art
+                  label(hidden)
+                    span 折叠山景
+                    input(type='range' min='0' max='100' value='62' step='1')
+                a.from(href=url_for(project.mountain.url)) 看它的来历 →
+      script(defer src=url_for('js/author.js'))
       if page.works.length
         ul.editorial-works-list
-          each work in page.works
-            li.editorial-work(class={'work-with-cover': work.image})
-              a.work-main(href=url_for(work.url))
-                +workCover(work)
-                h2= work.title
-                if work.action
-                  span.work-action #{work.action} →
-              if work.links && work.links.length
-                ul.work-editions(aria-label=work.title + '的相关内容')
-                  each link in work.links
-                    li
-                      a(href=url_for(link.url))= link.label
-              else if work.description
-                p= work.description
-      else
-        p.editorial-empty 第一件作品正在准备中。
+          each work, index in page.works
+            li.editorial-work(class={'work-with-cover': work.image, 'work-with-fold': work.fold_image})
+              if work.fold_image
+                mountain-fold
+                  .mountain-stage(role='img' aria-label='旧首页的青蓝色山景，沿五道折痕交替折叠。')
+                    img(src=url_for(work.fold_image) width='896' height='510' alt='')
+                    .mountain-art
+                  label(hidden)
+                    span 折叠山景
+                    input(type='range' min='0' max='100' value='62' step='1')
+              .work-details
+                if work.caption
+                  p.work-caption
+                    span.work-number(aria-hidden='true')= String(index + 1).padStart(2, '0')
+                    = work.caption
+                a.work-main(href=url_for(work.url))
+                  if !work.fold_image
+                    +workCover(work)
+                  h2
+                    each clause in work.title.split(/(?<=，)/)
+                      span= clause
+                  if work.action && !work.fold_image
+                    span.work-action #{work.action} →
+                if work.note
+                  p.work-note= work.note
+                +editions(work)
+                if work.fold_image
+                  a.work-origin(href=url_for(work.url)) 在达尔文里看它的来历
+                    span(aria-hidden='true')  →

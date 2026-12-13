@@ -7,7 +7,7 @@ menu:
 social:
   fab fa-github: https://github.com/yanzhuang-h || GitHub
 avatar:
-  img: /img/avatar.png
+  img: /img/portrait.jpg
   effect: false
 favicon: /img/favicon.png
 disable_top_img: true
@@ -30,7 +30,7 @@ footer:
     since: 2020
   copyright:
     enable: false
-  custom_text: '<a class="evolution-link" href="/evolution/">达尔文</a> <a href="/subscribe/">订阅近况</a> <button id="footer-mode" type="button" hidden>夜间模式</button> <button id="footer-readmode" type="button" hidden>阅读模式</button>'
+  custom_text: '<a href="/guestbook/">访客簿</a> <a class="evolution-link" href="/evolution/">达尔文</a> <a href="/subscribe/">订阅近况</a> <button id="footer-mode" type="button" hidden>夜间模式</button> <button id="footer-readmode" type="button" hidden>阅读模式</button>'
 aside:
   enable: false
 post_meta:
@@ -61,6 +61,7 @@ inject:
     - '<link rel="stylesheet" href="/css/editorial-pages.css">'
     - '<link rel="stylesheet" href="/css/reading.css">'
     - '<link rel="stylesheet" href="/css/search.css">'
+    - '<link rel="stylesheet" href="/css/author.css">'
   bottom:
-    - '<script defer src="/js/site-navigation.js?v=20261128-3"></script>'
+    - '<script defer src="/js/site-navigation.js?v=20261213"></script>'
     - '<script defer src="/js/visit-preference.js"></script>'

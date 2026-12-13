@@ -1,3 +1,10 @@
+.editorial-works .editorial-catalogue-head { align-items: center; }
+.editorial-works .fold-sketch {
+  display: block;
+  width: min(46vw, 300px);
+  height: auto;
+}
+[data-theme="dark"] .fold-sketch { filter: brightness(1.45) drop-shadow(0 0 .5px #f7f5ee); }
 .editorial-works .work-with-cover {
   padding: clamp(28px, 5vw, 64px) 0;
   text-align: center;
@@ -23,23 +30,108 @@
 }
 .work-main:is(:hover, :focus-visible) h2 { text-decoration: underline; text-underline-offset: .18em; }
 .editorial-works .work-main:is(:hover, :focus-visible) { text-decoration: none; }
-.work-editions {
-  display: flex;
-  gap: 0 1.4em;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin: 9px 0 0;
-  padding: 0;
-  list-style: none;
-  font: 15px/1.5 var(--sans);
+.editorial-works a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.editorial-works .work-with-fold {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: clamp(30px, 4vw, 54px);
+  align-items: center;
+  text-align: start;
 }
-.editorial-works-list .work-editions li { border: 0; }
-.work-editions a {
+.editorial-works .work-with-fold mountain-fold,
+#article-container .evolution-entry mountain-fold { margin: 0; }
+.work-with-fold .mountain-stage img { width: 100%; height: 100%; object-fit: cover; }
+.work-with-fold .work-main { margin: 0; }
+.work-with-fold .work-main h2 {
+  font-size: clamp(22px, 8cqi, 40px);
+  line-height: 1.52;
+}
+.work-with-fold .work-main h2 span { display: block; }
+.work-with-fold .work-caption {
+  display: flex;
+  align-items: center;
+  gap: .85em;
+  margin: 0 0 1.1em;
+  font: 16px/1.5 "Kaiti SC", STKaiti, KaiTi, var(--serif);
+  color: var(--accent);
+  letter-spacing: .1em;
+}
+.work-number {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: .24em;
+  gap: .65em;
+  font: italic 18px/1 Georgia, serif;
+  letter-spacing: .03em;
+  color: var(--vermillion);
 }
-.editorial-works a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.work-number::after {
+  content: "";
+  width: 30px;
+  border-top: 1px solid currentColor;
+}
+.work-with-fold .work-note { margin: 1em 0 .6em; font: 18px/1.8 var(--serif); text-wrap: balance; }
+.work-with-fold .work-editions { justify-content: flex-start; }
+.work-with-fold .work-origin {
+  display: inline-block;
+  margin-top: 1em;
+  padding-block: .7em;
+  color: var(--accent);
+  font: 14px/1.5 var(--sans);
+}
+.work-origin span { display: inline-block; margin-left: .4em; }
+
+/* The slider follows a kite string on both the exhibit and its dated entry. */
+.fold-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 18px auto 0;
+  color: var(--muted);
+}
+.fold-controls:has(label[hidden]) { display: none; }
+.fold-controls button {
+  display: block;
+  flex: none;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font: 14px/1.5 var(--sans);
+  cursor: pointer;
+}
+.fold-controls button:is(:hover,:focus-visible) { color: var(--accent); text-decoration: underline; text-underline-offset: .35em; }
+.fold-controls label { margin: 0; min-width: 0; }
+.fold-controls label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fold-controls input {
+  max-width: 100%;
+  width: clamp(130px, 33vw, 248px);
+  height: 44px;
+  padding: 0;
+  appearance: none;
+  background: linear-gradient(var(--muted), var(--muted)) center / 100% 1px no-repeat;
+  cursor: ew-resize;
+}
+.fold-controls input::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px; height: 15px;
+  transform: rotate(45deg);
+  background: linear-gradient(45deg, var(--kite) 50%, var(--kite-light) 50%);
+}
+.fold-controls input::-moz-range-thumb {
+  width: 15px; height: 15px;
+  border: 0; border-radius: 0;
+  transform: rotate(45deg);
+  background: linear-gradient(45deg, var(--kite) 50%, var(--kite-light) 50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work-origin span { transition: transform .22s ease-out; }
+  .work-origin:is(:hover,:focus-visible) span { transform: translateX(5px); }
+}
+@media (max-width: 760px) {
+  .editorial-works .work-with-fold { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .work-with-fold .work-caption { margin-bottom: 8px; }
+  .work-with-fold .work-origin { margin-top: 2px; }
+  .fold-controls { margin-top: 10px; }
+}

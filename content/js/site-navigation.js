@@ -1,4 +1,19 @@
 (() => {
+  let returnFromSearch;
+  function searchShortcut(event) {
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.shiftKey) return;
+    const shortcut = event.ctrlKey || event.metaKey ? event.key.toLowerCase() === 'k' : event.key === '/';
+    if (!shortcut || event.target.isContentEditable ||
+        event.target.closest('input, textarea, select, [role="textbox"], [role="combobox"]')) return;
+    const trigger = document.querySelector('#search-button > .search');
+    if (!trigger || document.readyState !== 'complete') return;
+    const modals = document.querySelectorAll('dialog[open], [aria-modal="true"], [role="dialog"]');
+    if ([...modals].some(modal => modal.getClientRects().length)) return;
+    event.preventDefault();
+    returnFromSearch = document.activeElement;
+    trigger.click();
+  }
+
   function prepareSearch(trigger) {
     const dialog = document.querySelector('#local-search .search-dialog');
     if (!dialog || !trigger) return;
@@ -6,6 +21,14 @@
     dialog.id = 'site-search-dialog';
     trigger.setAttribute('aria-controls', dialog.id);
     trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-keyshortcuts', '/ Control+k Meta+k');
+    trigger.title = /Mac/.test(navigator.platform) ? '搜索（/ 或 ⌘ K）' : '搜索（/ 或 Ctrl + K）';
+    if (!trigger.querySelector('kbd')) {
+      const hint = document.createElement('kbd');
+      hint.setAttribute('aria-hidden', 'true');
+      hint.textContent = '/';
+      trigger.append(hint);
+    }
     if (dialog.hasAttribute('data-focus-managed')) return;
     dialog.setAttribute('data-focus-managed', '');
     const title = dialog.querySelector('.search-dialog-title');
@@ -20,6 +43,17 @@
     stats.setAttribute('role', 'status');
     stats.setAttribute('aria-atomic', 'true');
 
+    const shortcuts = document.createElement('nav');
+    shortcuts.className = 'search-shortcuts';
+    shortcuts.setAttribute('aria-label', '站内直达');
+    shortcuts.innerHTML = `
+      <a href="/posts/84e116002afa105a.html">我的个人网站</a>
+      <a href="/works/">作品</a>
+      <a href="/guestbook/">访客簿</a>`;
+    input.parentElement.after(shortcuts);
+    const updateShortcuts = () => { shortcuts.hidden = Boolean(input.value.trim()); };
+    input.addEventListener('input', updateShortcuts);
+
     // Butterfly changes display when opening and after its closing animation.
     let open = false;
     const openButton = () => document.querySelector('#search-button > .search');
@@ -28,9 +62,12 @@
       if (visible === open) return;
       open = visible;
       if (open) {
+        updateShortcuts();
         (getComputedStyle(input).visibility === 'visible' ? input : dialog).focus({preventScroll: true});
       } else {
-        openButton()?.focus({preventScroll: true});
+        const previous = returnFromSearch?.isConnected && returnFromSearch !== document.body;
+        (previous ? returnFromSearch : openButton())?.focus({preventScroll: true});
+        returnFromSearch = null;
       }
     });
     observer.observe(dialog, {attributes: true, attributeFilter: ['style']});
@@ -38,11 +75,24 @@
     window.addEventListener('search:loaded', () => {
       queueMicrotask(() => {
         if (open && document.activeElement === dialog) input.focus({preventScroll: true});
+        // The reader can start typing while Butterfly downloads the index.
+        if (input.value.trim()) input.dispatchEvent(new Event('input'));
       });
     }, {once: true});
 
+    // Butterfly focuses the input a second time after its opening animation.
+    // Respect a reader who has already tabbed to a link or the close button.
+    let tabbedAway = false;
+    dialog.addEventListener('pointerdown', () => { tabbedAway = false; });
+    input.addEventListener('focus', event => {
+      if (tabbedAway && dialog.contains(event.relatedTarget)) {
+        tabbedAway = false;
+        event.relatedTarget.focus({preventScroll: true});
+      }
+    });
     dialog.addEventListener('keydown', event => {
       if (event.key !== 'Tab') return;
+      tabbedAway = event.target === input;
       const controls = [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href]')]
         .filter(node => node.getClientRects().length && getComputedStyle(node).visibility === 'visible');
       if (!controls.length) return;
@@ -83,15 +133,53 @@
     const readMode = document.getElementById('readmode');
     if (footer && readMode && footer.hidden) {
       footer.hidden = false;
-      footer.onclick = () => {
+      const enterReading = event => {
+        const trigger = event.currentTarget;
         readMode.click();
         const exit = document.querySelector('.exit-readmode');
         if (exit) {
           exit.setAttribute('aria-label', '退出阅读模式');
+          exit.addEventListener('click', () => trigger.focus({preventScroll: true}), {once: true});
           exit.focus({preventScroll: true});
         }
       };
+      footer.onclick = enterReading;
+      const meta = document.querySelector('#post-meta .meta-firstline');
+      if (meta && !meta.querySelector('.enter-reading')) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'enter-reading';
+        button.textContent = footer.textContent;
+        button.onclick = enterReading;
+        meta.append(button);
+      }
     }
+  }
+
+  function prepareArticleLink() {
+    const link = document.querySelector('#post .post-copyright__type .post-copyright-info a[href]');
+    if (!link || !navigator.clipboard?.writeText || link.parentElement.querySelector('.copy-permalink')) return;
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'copy-permalink';
+    copy.textContent = '复制链接';
+    copy.setAttribute('aria-live', 'polite');
+    link.title = link.href;
+    let reset;
+    copy.addEventListener('click', async () => {
+      clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(link.href);
+        copy.textContent = '已复制';
+        reset = setTimeout(() => { copy.textContent = '复制链接'; }, 2000);
+      } catch {
+        // Unclip the original URL so readers can copy it manually.
+        copy.replaceWith('（请手动复制）');
+        const selection = window.getSelection();
+        selection?.selectAllChildren(link);
+      }
+    });
+    link.after(copy);
   }
 
   function prepareSocialLinks() {
@@ -150,6 +238,7 @@
     }
     showLinkedRevisions();
     prepareReadingControls();
+    prepareArticleLink();
     prepareSocialLinks();
     const mode = document.getElementById('footer-mode');
     const themeToggle = document.getElementById('darkmode');
@@ -165,7 +254,7 @@
     const path = location.pathname.replace(/index\.html$/, '');
     for (const link of nav.querySelectorAll('a[href]')) {
       if (link.pathname === path) link.setAttribute('aria-current', 'page');
-      else if (link.pathname === '/language/' && path.startsWith('/language/')) link.setAttribute('aria-current', 'location');
+      else if (link.pathname === '/language/' && /^\/(?:language|tags|categories|archives|posts|manuscripts)\//.test(path)) link.setAttribute('aria-current', 'location');
       else if (link.pathname === '/about/' && ['/resume/', '/guestbook/'].includes(path)) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
@@ -188,6 +277,7 @@
     }
   }
   window.addEventListener('hashchange', showLinkedRevisions);
+  document.addEventListener('keydown', searchShortcut);
   document.addEventListener('DOMContentLoaded', prepareNavigation);
   document.addEventListener('pjax:complete', prepareNavigation);
 })();

@@ -1,0 +1,49 @@
+extends includes/layout.pug
+
+block content
+  link(rel='stylesheet' href=url_for('css/library.css'))
+  - const directory = page.type === 'tags' || page.type === 'categories'
+  - const topic = page.tag || page.category
+  - const heading = page.type === 'tags' ? '主题索引' : page.type === 'categories' ? '文字体裁' : topic || [page.year, page.month && page.month + ' 月'].filter(Boolean).join(' · ') || '按年翻阅'
+  article.editorial-language.library.subjects
+    .library-spine
+      a.library-back(href=url_for('language/')) ← 全部文字
+      h1= heading
+      img.nib(src=url_for('img/ink-pen.svg') width=334 height=104 alt='')
+      if !directory
+        a.library-back(href=url_for('tags/')) 主题索引 →
+    .library-body
+      if directory
+        - const shelves = readingShelves(page.type, site)
+        each topic in shelves
+          section.topic-row
+            h2
+              a(href=url_for(topic.url))= topic.name
+                small= topic.count+' 篇'
+                span(aria-hidden='true') →
+            if topic.latest
+              a.topic-latest(href=url_for(topic.latest.path))= entryLabel(topic.latest)[0]
+      else
+        - let year
+        ul.editorial-titles
+          - page.posts.forEach(entry => {
+            - const nextYear = date(entry.date, 'YYYY')
+            - const [title, series] = entryLabel(entry)
+            if year !== nextYear
+              - year = nextYear
+              li.year-heading
+                h2= year
+            li
+              time(datetime=date_xml(entry.date))= date(entry.date, 'MM.DD')
+              a(href=url_for(entry.path) title=entry.title)
+                span= title
+                if series
+                  small= series
+          - })
+        if page.total > 1
+          nav.archive-pages(aria-label='翻页')
+            if page.prev_link
+              a(href=url_for(page.prev_link)) ← 前一页
+            span= page.current + ' / ' + page.total
+            if page.next_link
+              a(href=url_for(page.next_link)) 后一页 →
