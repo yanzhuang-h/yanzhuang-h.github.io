@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Keep the public guestbook summary available when the Worker is unreachable.
+  schedule:
+    - cron: '17 */4 * * *'
 permissions:
   contents: read
 concurrency:
@@ -22,6 +25,8 @@ jobs:
         working-directory: .site
       - run: npm run build
         working-directory: .site
+      - name: Include public guestbook summaries
+        run: node .site/tools/prepare-visits.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .site/public

@@ -58,8 +58,10 @@
 #article-container .air-book .postcard-scenery .face-picture p{color:#fffdf6}
 #postcard-scenery .moods{gap:clamp(8px,1.45vw,20px);padding:8px 0}
 .air-book #postcard-fallback{padding:55px 0}
+.visit-update{display:flex;align-items:center;justify-content:space-between;gap:0 6px;flex-wrap:wrap;color:var(--muted);font:13px/1.5 var(--sans);font-variant-numeric:tabular-nums}
 #visit-feedback:empty{display:none}
-#visit-retry{padding:6px 0;background:none;cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:4px;font:var(--body)}
+#visit-retry{min-height:40px;padding:3px 0 3px 8px;border:0;background:none;cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:4px;font:inherit}
+@container(max-width:310px){.visit-update{font-size:12px}}
 .flight-top,.imprint-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 6px;color:var(--muted);font:var(--fine);font-variant-numeric:tabular-nums}
 #article-container .profile-sheet #visit-total{margin:0;font:15px/1.5 var(--serif);color:var(--ink)}
 #visit-total strong{font:400 30px/1.22 Georgia,serif;color:var(--accent);margin:0 3px}

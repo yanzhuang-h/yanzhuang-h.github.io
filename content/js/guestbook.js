@@ -85,7 +85,7 @@ const frames={
 const frameNames=Object.keys(frames);
 const inks=['navy','pine','rust','umber','teal'];
 function design(code) {
-  if(Object.hasOwn(motifs,code))return motifs[code];
+  if(Object.prototype.hasOwnProperty.call(motifs,code))return motifs[code];
   const seed=(code.charCodeAt(0)*29+code.charCodeAt(1));
   const local=/^[A-Z]{2}$/.test(code)?code:'··';
   return [local==='··'?'未标明地区':'地区字印',inks[seed%5],frameNames[seed%3],(seed%9)-4,
@@ -137,7 +137,8 @@ function makeStamp(entry, large=false) {
   let enlargedButton;
   function magnify(entry,button) {
     enlargedButton=button;
-    find('put-back').replaceChildren(makeStamp(entry,true));
+    find('put-back').textContent = '';
+    find('put-back').append(makeStamp(entry,true));
     find('scene-name').textContent=design(entry.name)[0];
     find('scene-count').textContent=entry.label+' · '+numbers.format(entry.count)+' 次浏览';
     head.hidden=row.hidden=true;
@@ -163,7 +164,7 @@ function makeStamp(entry, large=false) {
     const groups=Math.ceil(stamps.length/size);
     offset=(offset+delta+groups)%groups;
     find('ink-page').textContent=(offset+1)+' / '+groups;
-    row.replaceChildren();
+    row.textContent = '';
     for (const entry of stamps.slice(offset*size,(offset+1)*size)) {
       const item=document.createElement('span');
       item.setAttribute('role','listitem');
@@ -199,7 +200,7 @@ function makeStamp(entry, large=false) {
     const selected = stamps[offset * size]?.name;
     stamps = regions.map(r => ({...r, label: labels[r.name] ?? names?.of(r.name) ?? r.name}));
     const list = find('visit-localities');
-    list.replaceChildren();
+    list.textContent = '';
     for (const entry of stamps) {
       const tr = list.insertRow();
       tr.insertCell().textContent = entry.label;
@@ -261,7 +262,7 @@ function makeStamp(entry, large=false) {
     week=-1;
     const peak = Math.max(1, ...days.map(d=>d.count));
     const dots = find('visit-dots');
-    dots.replaceChildren();
+    dots.textContent = '';
     // Each date has one brushstroke. Fit the full range without cramming quiet days together.
     const wings = [
       'M-14 -3 Q-8 -6 -.5 -.6 Q3.6 -8 11.5 -8 Q4.3 -5.6 1.8 -.3 L2.7 .3 1 .6 -.1 2 -1.2 .35 Q-6 -3.6 -14 -3',
@@ -273,7 +274,7 @@ function makeStamp(entry, large=false) {
     flights=days.map((day,i)=>{
       const x=days.length===1 ? 280 : 27 + i*506/(days.length-1);
       const birds=svgNode('g',{});
-      const r=seed(Number(day.date.replaceAll('-',''))^194623);
+      const r=seed(Number(day.date.replace(/-/g,''))^194623);
       r();r();r();
       const y=day.count ? 173 - Math.sqrt(day.count/peak)*136 : 182;
       if(day.count){
@@ -336,7 +337,7 @@ function makeStamp(entry, large=false) {
       find('week-num').textContent=(pages-week)+' / '+pages;
       find('date-span').textContent=flights[start].date.slice(5).replace('-','/')+' – '+flights[end-1].date.slice(5).replace('-','/');
       find('date-pages').hidden=pages===1||find('date-sheet').hidden;
-      strip.replaceChildren();
+      strip.textContent = '';
       for(let k=start;k<end;k++){
         const day=flights[k], cell=document.createElement('button');
         cell.type='button';
@@ -372,7 +373,7 @@ function makeStamp(entry, large=false) {
     areaPage=(areaPage+delta+n)%n;
     find('area-num').textContent=(areaPage+1)+' / '+n;
     const list=find('area-list');
-    list.replaceChildren();
+    list.textContent = '';
     stamps.slice(areaPage*pageCount,(areaPage+1)*pageCount).forEach((region,i)=>{
       const item=document.createElement('span');
       item.setAttribute('role','listitem');
@@ -448,7 +449,7 @@ function makeStamp(entry, large=false) {
     retry.hidden = false;
   }
 
-  function showSummary(data, period) {
+  function validate(data, period) {
     const {since, days, regions} = data;
     if ((since !== null && !isDate(since)) || !Array.isArray(days) || !Array.isArray(regions) ||
         days.length > period || (since === null && days.length) ||
@@ -457,6 +458,9 @@ function makeStamp(entry, large=false) {
       throw new Error('Invalid visit summary');
     }
 
+  }
+
+  function showSummary({since, days, regions}, period) {
     if (!days.length) {
       showNotice('这段时间尚无浏览记录。');
       return;
@@ -468,8 +472,8 @@ function makeStamp(entry, large=false) {
 
     const rows = find('visit-rows');
     const axis = find('visit-axis');
-    rows.replaceChildren();
-    axis.replaceChildren();
+    rows.textContent = '';
+    axis.textContent = '';
     drawTrail(days);
     for (const {date, count} of days) {
       const row = rows.insertRow();
@@ -481,7 +485,7 @@ function makeStamp(entry, large=false) {
       label.textContent = date.slice(5).replace('-', '/');
       axis.appendChild(label);
     }
-    find('notes-on-data').textContent = '自 ' + since.replaceAll('-', '.') + ' 起，按北京时间统计。同一人可多次浏览。每只飞鸟代表一天，飞得越高，当天的浏览次数越多。空心圆表示零次。邮戳按整个时段的网络出口地区汇总。';
+    find('notes-on-data').textContent = '自 ' + since.replace(/-/g, '.') + ' 起，按北京时间统计。同一人可多次浏览。每只飞鸟代表一天，飞得越高，当天的浏览次数越多。空心圆表示零次。邮戳按整个时段的网络出口地区汇总。';
     showRegions(regions, period);
     daily.hidden = false;
     syncPeriod();
@@ -490,28 +494,106 @@ function makeStamp(entry, large=false) {
     retry.hidden = true;
   }
 
+  // Each period has its own public region totals. Keep the most recent
+  // successful response in this tab, including while a refresh is running.
+  let embedded = {};
+  try {
+    embedded = JSON.parse(find('visit-snapshot')?.textContent || '{}') || {};
+  } catch { /* The live endpoint is still usable. */ }
+  const summaries = new Map();
+  let visible;
+  function asOf(time) {
+    const stamp = new Date(time + 8 * 3600000).toISOString();
+    return '汇总至 ' + stamp.slice(0, 10).replace(/-/g, '.') + ' ' + stamp.slice(11, 16) + '（北京时间）';
+  }
+
+  function display(entry, period) {
+    const {data} = entry;
+    if (visible?.period !== period || JSON.stringify(visible.data) !== JSON.stringify(data)) {
+      showSummary(data, period);
+    }
+    visible = entry;
+  }
+
+  async function requestSummary(period, signal) {
+    const url = new URL(service);
+    url.searchParams.set('days', period);
+    const response = await fetch(url, {signal, credentials: 'omit', referrerPolicy: 'no-referrer'});
+    if (!response.ok) throw new Error('Summary unavailable');
+    const data = await response.json();
+    validate(data, period);
+    return data;
+  }
+
   async function load(period) {
     currentRequest?.abort();
-    const request = new AbortController();
-    currentRequest = request;
     selectedPeriod = period;
     buttons.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.visitDays) === period)));
-    /* Keep the print visible during reload. */
-    if (breakdown.hidden) feedback.textContent = '正在读取来访记录…';
-    const timer = setTimeout(() => request.abort(), 12000);
     panel.setAttribute('aria-busy', 'true');
+    retry.hidden = true;
+
+    let saved = summaries.get(period);
     try {
-      const url = new URL(service);
-      url.searchParams.set('days', period);
-      const response = await fetch(url, {signal: request.signal, credentials: 'omit', referrerPolicy: 'no-referrer'});
-      if (!response.ok) throw new Error('Summary unavailable');
-      const data = await response.json();
-      if (!request.signal.aborted) showSummary(data, period);
+      if (!saved && embedded[period]) {
+        const {asOf: time, since, days, regions} = embedded[period];
+        const data = {since, days, regions};
+        validate(data, period);
+        if (days.length && Number.isSafeInteger(time) && time > 0 && time < 8640000000000000) {
+          saved = {data, time, period};
+          summaries.set(period, saved);
+        }
+      }
+      if (saved) {
+        display(saved, period);
+        feedback.textContent = asOf(saved.time);
+      }
     } catch {
-      if (request === currentRequest) showNotice('来访记录暂时读不到，请稍后再试。');
-    } finally {
-      clearTimeout(timer);
-      if (request === currentRequest) panel.removeAttribute('aria-busy');
+      saved = null;
+      summaries.delete(period);
+    }
+    if (!saved) {
+      visible = null;
+      breakdown.hidden = true;
+      daily.hidden = true;
+      daily.open = false;
+      feedback.textContent = '正在读取来访记录…';
+    }
+
+    // Abort a stalled fetch and retry once. A newer period always takes priority.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const request = new AbortController();
+      currentRequest = request;
+      const timer = setTimeout(() => request.abort(), 4500);
+      let data;
+      try {
+        data = await requestSummary(period, request.signal);
+      } catch {
+        if (currentRequest !== request) return;
+        if (attempt === 0) continue;
+      } finally {
+        clearTimeout(timer);
+      }
+      if (currentRequest !== request) return;
+      panel.removeAttribute('aria-busy');
+      if (!data || (!data.days.length && saved)) {
+        if (!saved) showNotice('暂时无法更新来访记录。');
+        retry.hidden = false;
+        return;
+      }
+      try {
+        const fresh = {data, time: Date.now(), period};
+        display(fresh, period);
+        if (data.days.length) {
+          summaries.set(period, fresh);
+          feedback.textContent = '';
+          retry.hidden = true;
+        }
+      } catch {
+        // Rendering problems should not be reported as network failures.
+        showNotice('无法绘制来访图。近 ' + period + ' 天共 ' +
+          numbers.format(data.days.reduce((total, day) => total + day.count, 0)) + ' 次浏览。');
+      }
+      return;
     }
   }
 

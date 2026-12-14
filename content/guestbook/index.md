@@ -6,7 +6,7 @@ comments: false
 ---
 
 <link rel="stylesheet" href="/css/guestbook-letters.css">
-<link rel="stylesheet" href="/css/guestbook-visits.css">
+<link rel="stylesheet" href="/css/guestbook-visits.css?v=20261214">
 <article class="profile-sheet guestbook-sheet" aria-labelledby="guestbook-title">
   <a href="/about/" class="back with-back">← 关于我</a>
   <header class="guestbook-intro">
@@ -81,8 +81,6 @@ comments: false
           <button type="button" data-visit-days="30" aria-pressed="true">近 30 天</button>
         </div>
       </div>
-      <p id="visit-feedback" class="quiet" role="status"></p>
-      <button id="visit-retry" type="button" hidden>重新读取</button>
       <div id="visit-breakdown" hidden>
         <div class="flight-top">
           <p id="visit-total"><span id="visit-period"></span> <strong id="visit-count"></strong> 次浏览</p>
@@ -186,6 +184,10 @@ comments: false
           </details>
         </div>
       </div>
+      <div class="visit-update">
+        <span id="visit-feedback" role="status"></span>
+        <button id="visit-retry" type="button" hidden>刷新</button>
+      </div>
       <noscript>开启 JavaScript 后可查看近期浏览记录。</noscript>
     </section>
   </div>
@@ -197,6 +199,7 @@ comments: false
   </section>
 </article>
 
-<script defer src="/js/guestbook.js"></script>
+<script id="visit-snapshot" type="application/json">{}</script>
+<script defer src="/js/guestbook.js?v=20261214"></script>
 <script defer src="/js/guestbook-letters.js"></script>
 <script defer src="/js/author.js"></script>
