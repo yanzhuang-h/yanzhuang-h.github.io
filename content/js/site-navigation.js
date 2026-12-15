@@ -39,7 +39,20 @@
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-labelledby', title.id);
     dialog.tabIndex = -1;
-    input.setAttribute('aria-label', '搜索文章标题或正文');
+    input.setAttribute('aria-label', '搜索文字和作品');
+    input.placeholder = '输入标题、集号或关键词';
+    // An exact name or abbreviation (e.g. AT) outweighs matches within prose.
+    const results = dialog.querySelector('#local-search-results');
+    if (results) new MutationObserver(() => {
+      const list = results.querySelector('.search-result-list');
+      const term = input.value.trim().toLowerCase();
+      if (!list || !term) return;
+      const hit = [...list.children].find(item => {
+        const name = item.querySelector('.search-result-title')?.textContent.toLowerCase() || '';
+        return name === term || name.includes('（' + term + '）');
+      });
+      if (hit && hit !== list.firstElementChild) list.prepend(hit);
+    }).observe(results, {childList: true});
     stats.setAttribute('role', 'status');
     stats.setAttribute('aria-atomic', 'true');
 
@@ -255,6 +268,7 @@
     for (const link of nav.querySelectorAll('a[href]')) {
       if (link.pathname === path) link.setAttribute('aria-current', 'page');
       else if (link.pathname === '/language/' && /^\/(?:language|tags|categories|archives|posts|manuscripts)\//.test(path)) link.setAttribute('aria-current', 'location');
+      else if (link.pathname === '/works/' && path.startsWith('/works/')) link.setAttribute('aria-current', 'location');
       else if (link.pathname === '/about/' && ['/resume/', '/guestbook/'].includes(path)) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }

@@ -5,6 +5,10 @@ block content
     - const image = url_for('img/' + project.art)
     img.still(width=project.w height=project.h src=image+'-sm.webp' srcset=image+'-sm.webp 1080w, '+image+'.webp '+project.w+'w' sizes='(max-width:680px) 92vw,(min-width:1800px) 765px,44vw' alt=project.alt loading=lazy ? 'lazy' : undefined decoding='async')
 
+  mixin titleCard(project, lazy)
+    - const image = url_for('img/' + project.art)
+    img.series-print(width=1448 height=1086 src=image+'-sm.webp' srcset=image+'-sm.webp 800w, '+image+'.webp 1448w' sizes='(max-width:760px) 90vw, (max-width: 1180px) 45vw, 520px' alt=project.alt loading=lazy ? 'lazy' : undefined decoding='async')
+
   mixin editions(work)
     if work.links && work.links.length
       ul.work-editions(aria-label=work.title + '的相关内容')
@@ -73,10 +77,12 @@ block content
           .flip(role='group' aria-label='翻看作品')
             .pictures(aria-live='polite' aria-atomic='true')
               each project, index in page.gallery
-                a.print(href=url_for(project.mountain ? project.mountain.url : 'works/#' + project.id) hidden=index > 0)
+                a.print(href=url_for(project.mountain ? project.mountain.url : project.url || 'works/#' + project.id) hidden=index > 0)
                   .illustration
                     if project.mountain
                       +workCover(project.mountain)
+                    else if project.url
+                      +titleCard(project, true)
                     else
                       +illustration(project, index > 0)
                   h3= project.headline
@@ -146,8 +152,11 @@ block content
             a(href='#' + project.id)= project.title
       each project, index in page.gallery
         section.spread(id=project.id aria-labelledby='title-' + project.id)
-          .folio-plate(class=project.art)
-            if project.art === 'lake'
+          .folio-plate(class=project.url ? 'series-cover' : project.art)
+            if project.url
+              a(href=url_for(project.url) aria-label='进入' + project.title + '系列')
+                +titleCard(project, index > 0)
+            else if project.art === 'lake'
               a(href=url_for('evolution/') aria-label='查看窄门的改版记录')
                 img(width=1600 height=740 src=url_for('img/kite-lake.webp') alt='湖中纸船和红风筝')
             else

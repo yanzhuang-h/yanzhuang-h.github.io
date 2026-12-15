@@ -125,3 +125,13 @@
 [data-theme=dark] .library .nib.bookmark{filter:brightness(.84);mix-blend-mode:normal}
 @media(max-width:780px){.library .nib.bookmark{margin:0;max-width:270px}}
 @media(max-width:460px){#postcard-scenery .moods{gap:3vw}.moods button{font-size:15px}}
+
+/* Preserve the frame and the colours of a series title card. */
+.print .series-print { height: 100%; max-width: 100%; width: auto; object-fit: contain; min-height: 0; }
+.series-cover + .folio-copy .blurb { text-wrap: balance; }
+.folio-plate.series-cover a { display: block; width: min(100%, 520px); margin: auto; }
+.series-print { box-shadow: 0 4px 10px #202f2d14; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .series-print { transition: transform .25s ease; }
+  a:hover .series-print { transform: translateY(-3px); }
+}

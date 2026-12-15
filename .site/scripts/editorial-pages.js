@@ -17,6 +17,26 @@ const openingManuscript = 'manuscripts/my-personal-website/';
 const sketchNote = 'posts/29078.html';
 const featuredPaths = [openingEssay, sketchNote, 'posts/26966.html', 'posts/55839.html'];
 
+const isPublic = item => item.published !== false && item.publish !== false && item.draft !== true;
+const workURL = page => page.path.replace(/^\/+/, '').replace(/\/index\.html$/, '/');
+function publishedWorks(locals) {
+  return locals.pages.toArray().filter(page => page.type === 'work' && isPublic(page)
+    && /^works\/[^/]+\/index\.md$/i.test(page.source.replaceAll('\\', '/')));
+}
+
+// The newest public episode supplies both shelves. Its own page keeps the full series.
+function seriesFeature(page) {
+  const latest = page.episodes[0];
+  const url = workURL(page);
+  return {
+    id: url.split('/')[1], url, art: latest.artwork, alt: latest.alt,
+    kind: '视频 · 正序解说', date: latest.premiered.slice(0, 7).replace('-', '.'),
+    title: page.series, name: page.original, description: page.description,
+    headline: page.series, hint: '正序解说 · ' + latest.number,
+    links: [['进入系列', url], ['抖音观看 ' + latest.number, latest.watch]]
+  };
+}
+
 function firstParagraph(html) {
   const match = String(html || '').match(/<p\b[^>]*>([\s\S]*?)<\/p>/i);
   if (!match) return '';
@@ -60,7 +80,7 @@ hexo.extend.helper.register('readingShelves', (type, site) => {
 });
 
 hexo.extend.filter.register('after_init', function () {
-  for (const name of ['editorial-pages.pug', 'profile-page.pug', 'subject-index.pug']) {
+  for (const name of ['editorial-pages.pug', 'profile-page.pug', 'subject-index.pug', 'series.pug']) {
     const template = fs.readFileSync(path.join(this.base_dir, 'layout', name), 'utf8');
     this.theme.setView(name, template);
   }
@@ -82,11 +102,22 @@ hexo.extend.filter.register('after_init', function () {
     });
   }
 
+  // Limit page search to the public work catalogue.
+  const search = this.extend.generator.get('xml');
+  if (search && this.config.search?.field === 'post') this.extend.generator.register('xml', function (locals) {
+    const pages = publishedWorks(locals).map(page => ({
+      title: page.title, path: workURL(page),
+      content: [page.description, page.original, page.content, ...(page.episodes || []).map(episode =>
+        [episode.number, episode.original, episode.title, episode.intro].join(' '))].filter(Boolean).join('\n')
+    }));
+    const config = { ...this.config, search: { ...this.config.search, field: 'all' } };
+    return search.call({config}, { posts: locals.posts, pages });
+  });
+
   // Reuse the configured Hexo index generator for every legacy pagination route.
   const generateIndex = this.extend.generator.get('index');
   this.extend.generator.register('index', async function (locals) {
     const existing = await generateIndex.call(this, locals);
-    const isPublic = item => item.published !== false && item.publish !== false && item.draft !== true;
     const posts = locals.posts.sort('-date').toArray().filter(post =>
       isPublic(post) && !utilityPosts.has(post.path.replace(/^\/+/, '')) && /^_posts[\\/]/.test(post.source));
     const notes = [];
@@ -123,11 +154,12 @@ hexo.extend.filter.register('after_init', function () {
     const genreLinks = catalogues.map(({ name, slug }) => ({ name, url: slug ? 'language/' + slug + '/' : 'language/' }));
 
     // Only work pages deliberately placed in this site's public source join the catalogue.
-    const publicWorks = locals.pages.toArray().filter(page => page.type === 'work' && isPublic(page)
-      && /^works\/[^/]+\/index\.md$/i.test(page.source.replaceAll('\\', '/')));
-    const indexedWorks = publicWorks.map(page => ({
+    const publicWorks = publishedWorks(locals);
+    const series = publicWorks.filter(page => page.layout === 'series' && page.episodes?.length).map(seriesFeature);
+    const featured = new Set(series.map(entry => entry.url));
+    const indexedWorks = publicWorks.filter(page => !featured.has(workURL(page))).map(page => ({
         title: page.title || page.source.replaceAll('\\', '/').split('/')[1],
-        url: page.path.replace(/^\/+/, '').replace(/\/index\.html$/, '/'),
+        url: workURL(page),
         description: typeof page.description === 'string' ? page.description : '',
       }))
       .sort((left, right) => left.title.localeCompare(right.title, 'zh-CN', { numeric: true }));
@@ -149,7 +181,7 @@ hexo.extend.filter.register('after_init', function () {
       {
         path: 'index.html', layout: 'editorial-pages',
         data: { ...page, __index: true, current: 1, layout: 'home', type: 'editorial-home', selected,
-          gallery },
+          gallery: [...gallery, ...series] },
       },
       ...catalogues.map(({ name, slug, notes: articles }, i) => ({
         path: genreLinks[i].url + 'index.html', layout: 'editorial-pages',
@@ -159,13 +191,14 @@ hexo.extend.filter.register('after_init', function () {
       })),
       {
         path: 'works/index.html', layout: 'editorial-pages',
-        data: { ...page, title: '作品', type: 'editorial-works', gallery, works: works.filter(work => work !== mountain) },
+        data: { ...page, title: '作品', type: 'editorial-works', gallery: [...series, ...gallery], works: works.filter(work => work !== mountain) },
       },
     ];
   });
 });
 
 hexo.extend.filter.register('_after_html_render', (html, { page }) => {
+  if (page?.layout === 'series') return html.replace(/<h1 class="title-seo">[^<]*<\/h1>/, '');
   if (page?.type !== 'editorial-works') return html;
   return html.replace(/<h1 class="title-seo">作品<\/h1>/, '');
 });

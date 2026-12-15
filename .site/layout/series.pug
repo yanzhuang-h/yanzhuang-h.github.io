@@ -1,0 +1,52 @@
+extends includes/layout.pug
+
+block content
+  link(rel="stylesheet" href=url_for('css/series.css'))
+  article.film-series(aria-labelledby="series-title")
+    header.series-heading
+      h1#series-title
+        span= page.series
+        em(lang="en")= page.original
+      a.series-back(href=url_for("works/#" + page.path.split('/').filter(Boolean)[1])) ← 全部作品
+    each episode, index in page.episodes
+      - const key = episode.number.toLowerCase()
+      - const art = url_for('img/' + episode.artwork)
+      section.episode(id=key aria-labelledby=key+'-title')
+        figure.title-card
+          a.screen(href=episode.watch target="_blank" rel="noopener noreferrer" aria-label='在抖音观看 ' + episode.number + ' ' + episode.original + '（新窗口）')
+            img(width="1448" height="1086" src=art+'.webp' srcset=art+'-sm.webp 800w, '+art+'.webp 1448w' sizes="(max-width: 760px) 91vw, (max-width: 1280px) 52vw, 630px" decoding="async" alt=episode.alt loading=index === 0 ? 'eager' : 'lazy' fetchpriority=index === 0 ? 'high' : undefined)
+          figcaption
+            em(lang="en")= episode.original
+            a.cover-open(href=art+'-portrait.webp' data-wide=art+'.webp' aria-label=episode.number+' 翻看横竖封面')
+              svg(width="19" height="18" viewBox="0 0 19 18" fill="none" stroke="currentColor" aria-hidden="true")
+                path(d="M10 3.5H17.5V13H15M1.5 6.5H13V15.5H1.5Z")
+              | 翻看封面
+        .episode-copy
+          .episode-line
+            span= episode.number
+            time(datetime=episode.premiered)= episode.premiered.replace(/-/g, '.')
+          h2(id=key+'-title')
+            each line in episode.title.split(/(?<=，)/)
+              span= line
+          p= episode.intro
+          a.watch-ticket(href=episode.watch target="_blank" rel="noopener noreferrer" aria-label='去抖音看 ' + episode.number + '，时长 ' + episode.duration + '（新窗口）')
+            span
+              svg(width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true")
+                path(d="M1 1L11 7 1 13Z")
+              | 去抖音观看
+            time(datetime='PT' + episode.duration.split(':')[0] + 'M' + episode.duration.split(':')[1] + 'S')= episode.duration
+    .series-imprint
+      span 正序解说　·　中文旁白 #{page.narrator}
+      span 原作 #{page.studio}《#{page.original}》　非官方解说
+    != page.content
+  dialog#covers(aria-labelledby="cover-title")
+    .cover-stage
+      .cover-controls
+        em#cover-title(lang="en")
+        button(type="button" data-close aria-label="关闭封面") 关闭 ×
+      .cover-art
+        img(alt="")
+      .cover-options(role="group" aria-label="封面版式")
+        button(type="button" data-side="wide") 横版 4:3
+        button(type="button" data-side="portrait") 竖版 3:4
+  script(defer src=url_for('js/series.js'))
