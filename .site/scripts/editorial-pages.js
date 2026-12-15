@@ -19,6 +19,17 @@ const featuredPaths = [openingEssay, sketchNote, 'posts/26966.html', 'posts/5583
 
 const isPublic = item => item.published !== false && item.publish !== false && item.draft !== true;
 const workURL = page => page.path.replace(/^\/+/, '').replace(/\/index\.html$/, '/');
+// Dated catalogue entries share one address across the gallery, search and Atom.
+// The original illustrations have no publication timestamp and stay off the feed.
+const additions = projects.filter(project => project.listedAt).map(project => ({
+  ...project, date: project.listedAt.slice(0, 7).replace('-', '.') + ' 收录'
+}));
+const catalogueWorks = additions.map(project => ({
+  path: 'works/#' + project.id, date: new Date(project.listedAt),
+  title: project.title, description: project.description,
+  content: project.name + ' ' + project.description
+}));
+
 function publishedWorks(locals) {
   return locals.pages.toArray().filter(page => page.type === 'work' && isPublic(page)
     && /^works\/[^/]+\/index\.md$/i.test(page.source.replaceAll('\\', '/')));
@@ -111,7 +122,7 @@ hexo.extend.filter.register('after_init', function () {
         [episode.number, episode.original, episode.title, episode.intro].join(' '))].filter(Boolean).join('\n')
     }));
     const config = { ...this.config, search: { ...this.config.search, field: 'all' } };
-    return search.call({config}, { posts: locals.posts, pages });
+    return search.call({config}, { posts: locals.posts, pages: [...pages, ...catalogueWorks] });
   });
 
   // Reuse the configured Hexo index generator for every legacy pagination route.
@@ -171,17 +182,17 @@ hexo.extend.filter.register('after_init', function () {
     const mountain = works.find(work => work.fold_image);
     const media = (mountain?.links || []).filter(link => link.url.startsWith('https://'))
       .map(link => [link.label, link.url]);
-    const gallery = projects.map(project => project.id === 'site' && mountain
+    const gallery = projects.filter(project => !project.listedAt).map(project => project.id === 'site' && mountain
       ? { ...project, mountain, headline: mountain.title, hint: mountain.action, links: [...project.links, ...media] }
       : project);
     const page = { aside: false, top_img: false, comments: false };
     return [
       ...existing.filter(entry => this.route.format(entry.path) !== 'index.html'),
-      { path: 'atom.xml', data: renderUpdatesFeed(this.config, [...posts, ...publicWorks], firstParagraph) },
+      { path: 'atom.xml', data: renderUpdatesFeed(this.config, [...posts, ...publicWorks, ...catalogueWorks], firstParagraph) },
       {
         path: 'index.html', layout: 'editorial-pages',
         data: { ...page, __index: true, current: 1, layout: 'home', type: 'editorial-home', selected,
-          gallery: [...gallery, ...series] },
+          gallery: [...gallery, ...series, ...additions] },
       },
       ...catalogues.map(({ name, slug, notes: articles }, i) => ({
         path: genreLinks[i].url + 'index.html', layout: 'editorial-pages',
@@ -191,7 +202,7 @@ hexo.extend.filter.register('after_init', function () {
       })),
       {
         path: 'works/index.html', layout: 'editorial-pages',
-        data: { ...page, title: '作品', type: 'editorial-works', gallery: [...series, ...gallery], works: works.filter(work => work !== mountain) },
+        data: { ...page, title: '作品', type: 'editorial-works', gallery: [...series, ...additions, ...gallery], works: works.filter(work => work !== mountain) },
       },
     ];
   });

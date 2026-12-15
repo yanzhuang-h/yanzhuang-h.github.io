@@ -74,6 +74,54 @@
           "/evolution/"
         ]
       ]
+    },
+    {
+      "id": "aitc",
+      "kind": "代码",
+      "title": "AITC",
+      "listedAt": "2026-12-15T16:43:00+08:00",
+      "name": "交通信号配时系统",
+      "art": "traffic",
+      "description": "下一个路口，绿灯该亮多久？AITC 根据视频和雷达记录的车流，协调多个路口的信号灯时长。每轮配时都能回看候选方案和校验结果。",
+      "links": [
+        [
+          "项目代码",
+          "https://github.com/yanzhuang-h/aitc"
+        ],
+        [
+          "追踪一次配时",
+          "https://github.com/yanzhuang-h/aitc/blob/main/docs/v2_decision_tracing.md"
+        ]
+      ],
+      "alt": "两辆小车停在路边，小人指向三颗红、黄、绿的小番茄，原来那是一盏红绿灯。",
+      "headline": "AITC",
+      "hint": "代码 · 交通信号配时",
+      "w": 1942,
+      "h": 809
+    },
+    {
+      "id": "forgecode",
+      "kind": "代码",
+      "title": "ForgeCode · dsh",
+      "listedAt": "2026-12-15T16:43:00+08:00",
+      "name": "命令行编程助手",
+      "art": "stitches",
+      "description": "关掉终端，明天还能接着写。ForgeCode 基于 DeepSeek Harness，保留对话和独立的代码副本，方便逐处审阅改动、重跑测试。",
+      "links": [
+        [
+          "项目代码",
+          "https://github.com/yanzhuang-h/forgecode-dsh"
+        ],
+        [
+          "中文指南",
+          "https://github.com/yanzhuang-h/forgecode-dsh/blob/main/docs/guide.zh.md"
+        ]
+      ],
+      "alt": "小人往后仰，双手拉紧一根红线，把裂成两半的黄油饼干缝在一起。",
+      "headline": "ForgeCode · dsh",
+      "hint": "代码 · 命令行编程助手",
+      "w": 1942,
+      "h": 809
     }
   ]
 }
