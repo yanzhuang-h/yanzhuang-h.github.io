@@ -1,4 +1,25 @@
 (() => {
+ for(const link of document.querySelectorAll('[data-work-share]')){
+  const label=link.textContent
+  let timer
+  link.addEventListener('click',async e=>{
+   if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return
+   if(!navigator.share&&!navigator.clipboard?.writeText)return
+   e.preventDefault()
+   try{
+    if(navigator.share){
+     await navigator.share({title:link.dataset.workShare,url:link.href})
+    }else{
+     await navigator.clipboard.writeText(link.href)
+     link.textContent='已复制链接'
+     clearTimeout(timer)
+     timer=setTimeout(()=>{link.textContent=label},2200)
+    }
+   }catch(error){
+    if(error.name!=='AbortError')location.assign(link.href)
+   }
+  })
+ }
  const reel=document.querySelector('.flip')
  if (reel) {
   const items=Array.from(reel.querySelectorAll('.print'))

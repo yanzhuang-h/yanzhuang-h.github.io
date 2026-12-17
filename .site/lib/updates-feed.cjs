@@ -16,23 +16,27 @@ function authoredTime(value, timezone) {
   if (time.isValid()) return time.valueOf();
 }
 
+function publicationDates(item, config) {
+  const header = String(item.raw || '').match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  const fields = header ? YAML.parse(header[1]) || {} : {};
+  // Hexo re-applies the site's offset even to dates with an explicit Z or UTC offset.
+  const timezone = config.timezone || 'UTC';
+  const publishedTime = authoredTime(fields.date, timezone) ?? item.date.valueOf();
+  // Only an author-specified update should replace publication time on a fresh checkout.
+  const updatedTime = fields.updated ? (authoredTime(fields.updated, timezone) ?? item.updated?.valueOf()) : null;
+  const revisions = normalizeHistory(item.history, item.source);
+  const revisionTime = authoredTime(revisions.at(-1)?.date, timezone);
+  const updated = new Date(Math.max(publishedTime, updatedTime ?? publishedTime, revisionTime ?? publishedTime)).toISOString();
+  return { published: new Date(publishedTime).toISOString(), updated };
+}
+
 function renderUpdatesFeed(config, publications, firstParagraph) {
   const home = new URL(config.root || '/', config.url);
   const self = new URL('atom.xml', home).href;
   const entries = publications.map(item => {
     const url = new URL(item.path.replace(/(?:^|\/)index\.html$/, '/'), home).href;
-    const header = String(item.raw || '').match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-    const fields = header ? YAML.parse(header[1]) || {} : {};
-    // Hexo re-applies the site's offset even to dates with an explicit Z or UTC offset.
-    const timezone = config.timezone || 'UTC';
-    const publishedTime = authoredTime(fields.date, timezone) ?? item.date.valueOf();
-    // Only an author-specified update should replace publication time on a fresh checkout.
-    const updatedTime = fields.updated ? (authoredTime(fields.updated, timezone) ?? item.updated?.valueOf()) : null;
-    const revisions = normalizeHistory(item.history, item.source);
-    const revisionTime = authoredTime(revisions.at(-1)?.date, timezone);
-    const updated = new Date(Math.max(publishedTime, updatedTime ?? publishedTime, revisionTime ?? publishedTime)).toISOString();
     return {
-      url, published: new Date(publishedTime).toISOString(), updated, title: item.title || item.source,
+      url, ...publicationDates(item, config), title: item.title || item.source,
       summary: item.description || firstParagraph(item.content) || item.title || item.source,
     };
   }).sort((a, b) => b.updated.localeCompare(a.updated) || a.url.localeCompare(b.url)).slice(0, 50);
@@ -57,4 +61,4 @@ ${entries.map(entry => `  <entry>
 `;
 }
 
-module.exports = { renderUpdatesFeed };
+module.exports = { renderUpdatesFeed, publicationDates };

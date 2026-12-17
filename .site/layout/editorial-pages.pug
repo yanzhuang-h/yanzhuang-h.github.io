@@ -146,10 +146,13 @@ block content
       script(type='module' src=url_for('js/fold-controls.js'))
     article.editorial-works
       header.body-title
-        h1 作品
-        nav.register(aria-label='作品目录')
-          each project in page.gallery
-            a(href='#' + project.id)= project.title
+        if page.singleWork
+          a.editorial-more(href=url_for('works/#' + page.singleWork.id)) ← 全部作品
+        else
+          h1 作品
+          nav.register(aria-label='作品目录')
+            each project in page.gallery
+              a(href='#' + project.id)= project.title
       each project, index in page.gallery
         section.spread(id=project.id aria-labelledby='title-' + project.id)
           .folio-plate(class=project.url ? 'series-cover' : project.art)
@@ -165,7 +168,11 @@ block content
             .kind
               span= project.kind
               span= project.date
-            h2(id='title-' + project.id)= project.title
+            if page.singleWork
+              h1(id='title-' + project.id)= project.title
+            else
+              h2(id='title-' + project.id)
+                a(href=url_for(project.url || 'works/' + project.id + '/'))= project.title
             p.alt-title= project.name
             p.blurb= project.description
             nav.paths
@@ -173,6 +180,8 @@ block content
                 - const external = link[1].startsWith('https://')
                 a(href=url_for(link[1]) target=external ? '_blank' : undefined rel=external ? 'noopener noreferrer' : undefined)= link[0]
                   span(aria-hidden='true')= external ? ' ↗' : ' →'
+              if !page.singleWork
+                a.work-share(href=url_for(project.url || 'works/' + project.id + '/') data-work-share=project.title aria-live='polite') 分享作品
             if project.mountain
               details#fold
                 summary 手风琴折山

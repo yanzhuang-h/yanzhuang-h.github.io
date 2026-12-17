@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { stripHTML, unescapeHTML } = require('hexo-util');
+const { stripHTML, unescapeHTML, escapeHTML } = require('hexo-util');
 const { writingGenres } = require('../lib/writing-genres.cjs');
 const { renderUpdatesFeed } = require('../lib/updates-feed.cjs');
 const { projects } = require('../lib/featured-projects.json');
@@ -18,21 +18,55 @@ const sketchNote = 'posts/29078.html';
 const featuredPaths = [openingEssay, sketchNote, 'posts/26966.html', 'posts/55839.html'];
 
 const isPublic = item => item.published !== false && item.publish !== false && item.draft !== true;
+const isPublicArticle = post => isPublic(post) && /^_posts[\\/]/.test(post.source)
+  && !utilityPosts.has(post.path.replace(/^\/+/, ''));
 const workURL = page => page.path.replace(/^\/+/, '').replace(/\/index\.html$/, '/');
-// Dated catalogue entries share one address across the gallery, search and Atom.
-// The original illustrations have no publication timestamp and stay off the feed.
-const additions = projects.filter(project => project.listedAt).map(project => ({
+// Atom needs a publication time. Search covers the full public catalogue.
+const additions = projects.filter(project => isPublic(project) && project.listedAt).map(project => ({
   ...project, date: project.listedAt.slice(0, 7).replace('-', '.') + ' 收录'
 }));
 const catalogueWorks = additions.map(project => ({
   path: 'works/#' + project.id, date: new Date(project.listedAt),
-  title: project.title, description: project.description,
-  content: project.name + ' ' + project.description
+  title: project.title, description: project.description
 }));
+
+function searchableProjects(config) {
+  const mountain = (config.editorial_works ?? [config.editorial_featured_work])
+    .find(work => work?.fold_image && isPublic(work));
+  return projects.filter(isPublic).map(project => {
+    const labels = new Set([project.kind, project.name, project.description, project.headline]);
+    // Index only the repository name, never external URLs or their query strings.
+    for (const [, url] of project.links) {
+      const repo = url.match(/^https:\/\/github\.com\/[^/]+\/([^/?#]+)\/?$/i);
+      if (repo && repo[1].toLowerCase() !== project.title.toLowerCase()) labels.add(repo[1]);
+    }
+    if (project.id === 'site') {
+      labels.add(mountain?.caption).add(mountain?.title).add(mountain?.description);
+      labels.add(project.name.normalize('NFD').replace(/\p{M}/gu, ''));
+    }
+    labels.delete(project.title);
+    return {
+      title: project.title, path: 'works/' + project.id + '/',
+      content: [...labels].filter(Boolean).join(' · ')
+    };
+  });
+}
 
 function publishedWorks(locals) {
   return locals.pages.toArray().filter(page => page.type === 'work' && isPublic(page)
     && /^works\/[^/]+\/index\.md$/i.test(page.source.replaceAll('\\', '/')));
+}
+
+// Start from the public shelves, never from the filesystem or the draft pool.
+function siteMap(config, paths) {
+  const locations = new Set(paths.map(path => new URL(path, config.url).href));
+  const xml = [...locations].sort().map(url =>
+    '  <url><loc>' + escapeHTML(url).replaceAll('&#x2F;', '/') + '</loc></url>').join('\n');
+  return [
+    { path: 'robots.txt', data: 'Sitemap: ' + new URL('/sitemap.xml', config.url).href + '\n' },
+    { path: 'sitemap.xml', data: '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + xml + '\n</urlset>\n' },
+  ];
 }
 
 // The newest public episode supplies both shelves. Its own page keeps the full series.
@@ -118,19 +152,19 @@ hexo.extend.filter.register('after_init', function () {
   if (search && this.config.search?.field === 'post') this.extend.generator.register('xml', function (locals) {
     const pages = publishedWorks(locals).map(page => ({
       title: page.title, path: workURL(page),
-      content: [page.description, page.original, page.content, ...(page.episodes || []).map(episode =>
+      content: [page.description, page.original, page.content, ...(page.episodes || []).filter(isPublic).map(episode =>
         [episode.number, episode.original, episode.title, episode.intro].join(' '))].filter(Boolean).join('\n')
     }));
     const config = { ...this.config, search: { ...this.config.search, field: 'all' } };
-    return search.call({config}, { posts: locals.posts, pages: [...pages, ...catalogueWorks] });
+    const posts = locals.posts.filter(isPublicArticle);
+    return search.call({config}, { posts, pages: [...pages, ...searchableProjects(config)] });
   });
 
   // Reuse the configured Hexo index generator for every legacy pagination route.
   const generateIndex = this.extend.generator.get('index');
   this.extend.generator.register('index', async function (locals) {
     const existing = await generateIndex.call(this, locals);
-    const posts = locals.posts.sort('-date').toArray().filter(post =>
-      isPublic(post) && !utilityPosts.has(post.path.replace(/^\/+/, '')) && /^_posts[\\/]/.test(post.source));
+    const posts = locals.posts.sort('-date').toArray().filter(isPublicArticle);
     const notes = [];
     for (const post of posts) {
       const url = post.path.replace(/^\/+/, '');
@@ -175,18 +209,38 @@ hexo.extend.filter.register('after_init', function () {
       }))
       .sort((left, right) => left.title.localeCompare(right.title, 'zh-CN', { numeric: true }));
     const curated = (this.config.editorial_works ?? [this.config.editorial_featured_work])
-      .filter(work => work?.url && work.title);
+      .filter(work => work?.url && work.title && isPublic(work));
     const curatedPaths = new Set(curated.map(work => this.route.format(work.url.split('#')[0])));
     const works = [...curated, ...indexedWorks.filter(work => !curatedPaths.has(this.route.format(work.url)))];
 
     const mountain = works.find(work => work.fold_image);
     const media = (mountain?.links || []).filter(link => link.url.startsWith('https://'))
       .map(link => [link.label, link.url]);
-    const gallery = projects.filter(project => !project.listedAt).map(project => project.id === 'site' && mountain
+    const gallery = projects.filter(project => isPublic(project) && !project.listedAt).map(project => project.id === 'site' && mountain
       ? { ...project, mountain, headline: mountain.title, hint: mountain.action, links: [...project.links, ...media] }
       : project);
     const page = { aside: false, top_img: false, comments: false };
+    // Fragments still lead to the gallery. A crawler needs a distinct HTML
+    // document for each card. Series already have their own page.
+    const workPages = [...additions, ...gallery].map(project => {
+      const path = 'works/' + project.id + '/index.html';
+      if (publicWorks.some(work => this.route.format(workURL(work)) === path)) {
+        throw new Error('Duplicate work permalink: ' + path);
+      }
+      return {
+        path, layout: 'editorial-pages',
+        data: { ...page, title: project.title, description: project.description, type: 'editorial-works',
+          singleWork: project, gallery: [project], works: [] },
+      };
+    });
     return [
+      ...workPages,
+      ...siteMap(this.config, [
+        '/', '/works/', ...genreLinks.map(genre => genre.url), ...notes.map(note => note.url),
+        ...workPages.map(entry => entry.path.replace(/index\.html$/, '')), ...publicWorks.map(workURL),
+        ...locals.pages.toArray().filter(item => isPublic(item) &&
+          /^(about|evolution|guestbook|resume|subscribe|tags)\/index\.md$/.test(item.source.replaceAll('\\', '/'))).map(workURL),
+      ]),
       ...existing.filter(entry => this.route.format(entry.path) !== 'index.html'),
       { path: 'atom.xml', data: renderUpdatesFeed(this.config, [...posts, ...publicWorks, ...catalogueWorks], firstParagraph) },
       {
@@ -211,5 +265,5 @@ hexo.extend.filter.register('after_init', function () {
 hexo.extend.filter.register('_after_html_render', (html, { page }) => {
   if (page?.layout === 'series') return html.replace(/<h1 class="title-seo">[^<]*<\/h1>/, '');
   if (page?.type !== 'editorial-works') return html;
-  return html.replace(/<h1 class="title-seo">作品<\/h1>/, '');
+  return html.replace(/<h1 class="title-seo">[^<]*<\/h1>/, '');
 });

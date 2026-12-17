@@ -9,6 +9,8 @@
     "prebuild": "node tools/prepare-assets.cjs",
     "prepreview": "node tools/prepare-assets.cjs",
     "build": "hexo clean && hexo generate",
+    "cards": "node tools/render-cards.cjs",
+    "check:discovery": "node tools/check-discovery.cjs",
     "preview": "hexo server --ip 127.0.0.1 --port 4000",
     "import": "node tools/import-note.mjs",
     "sync": "node tools/import-note.mjs --sync"
@@ -34,6 +36,8 @@
   },
   "devDependencies": {
     "esbuild": "0.28.1",
+    "jsdom": "25.0.1",
+    "playwright-core": "1.66.0",
     "preact": "10.29.8"
   }
 }
