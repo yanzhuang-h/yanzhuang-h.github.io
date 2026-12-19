@@ -5,7 +5,8 @@
   const service = new URL(endpoint.replace(/\/+$/, '') + '/summary', location.href);
   const loopback = hostname => ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
   const production = ['https://huzhuangyan.com', 'https://www.huzhuangyan.com'].includes(location.origin);
-  if (!production && !(loopback(location.hostname) && loopback(service.hostname))) return;
+  if (!production && !loopback(location.hostname)) return;
+  const snapshotOnly = !production && !loopback(service.hostname);
 
   const find = id => document.getElementById(id);
   const buttons = panel.querySelectorAll('[data-visit-days]');
@@ -550,6 +551,20 @@ function makeStamp(entry, large=false) {
     } catch {
       saved = null;
       summaries.delete(period);
+    }
+    if (snapshotOnly) {
+      panel.removeAttribute('aria-busy');
+      if (saved) {
+        feedback.textContent = '本机预览 · ' + asOf(saved.time);
+      } else {
+        breakdown.hidden = true;
+        feedback.textContent = '本机还没有这段时间的公开汇总。';
+        const live = document.createElement('a');
+        live.href = 'https://huzhuangyan.com/guestbook/#visit-summary';
+        live.textContent = '查看线上来访记录 →';
+        feedback.append(live);
+      }
+      return;
     }
     if (!saved) {
       visible = null;

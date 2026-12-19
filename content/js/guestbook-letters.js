@@ -25,7 +25,19 @@
   const url = new URL(configured.replace(/\/+$/, '') + '/letters', location.href);
   const production = ['https://huzhuangyan.com', 'https://www.huzhuangyan.com'].includes(location.origin);
   const loopback = host => ['127.0.0.1', 'localhost', '[::1]'].includes(host);
-  if (!production && !(loopback(location.hostname) && loopback(url.hostname))) return;
+  if (!production && !loopback(location.hostname)) return;
+  // Local static sites have no mailbox. Keep the real editor and flip
+  // controls available without submitting or reading external letters.
+  if (!production && !loopback(url.hostname)) {
+    form.addEventListener('submit', event => event.preventDefault());
+    const send = form.querySelector('button[type="submit"]');
+    send.disabled = true;
+    send.textContent = '仅供试写';
+    document.getElementById('letter-privacy').textContent = '本机预览，不会寄出或公开。';
+    document.getElementById('postcard-fallback').hidden = true;
+    form.hidden = false;
+    return;
+  }
 
   const fields = form.elements;
   const fieldset = form.querySelector('fieldset');

@@ -102,7 +102,7 @@ hexo.extend.filter.register('_after_html_render', function (html, { page, site }
   // These small deferred scripts lay out the article heading and postage.
   // Have the final geometry in place for the browser's first snapshot.
   if (page.type === 'guestbook') {
-    head += '<script defer blocking="render" src="' + linkURL(this, 'js/guestbook-letters.js') + '"></script>';
+    head += '<script defer blocking="render" src="' + linkURL(this, 'js/guestbook-letters.js') + '?v=20261219"></script>';
   }
   if (page.__post || page.type === 'resume' || page.type === 'manuscript') {
     const href = path => linkURL(this, path);

@@ -9,6 +9,7 @@
     "prebuild": "node tools/prepare-assets.cjs",
     "prepreview": "node tools/prepare-assets.cjs",
     "build": "hexo clean && hexo generate",
+    "build:preview": "node tools/prepare-assets.cjs && hexo clean && hexo generate --preview-visits",
     "cards": "node tools/render-cards.cjs",
     "check:discovery": "node tools/check-discovery.cjs",
     "preview": "hexo server --ip 127.0.0.1 --port 4000",

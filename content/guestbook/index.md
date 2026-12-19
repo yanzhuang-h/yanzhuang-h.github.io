@@ -200,5 +200,5 @@ comments: false
 </article>
 
 <script id="visit-snapshot" type="application/json">{}</script>
-<script defer src="/js/guestbook.js?v=20261214"></script>
+<script defer src="/js/guestbook.js?v=20261219"></script>
 <script defer src="/js/author.js"></script>

@@ -33,6 +33,8 @@ $files = @('content/_posts/文章编号.md', 'content/assets/notes/附件编号.
 .\发布.ps1 -Path $files
 ```
 
+本机访客簿可以试写和翻面，试写不会寄出，本机浏览也不会计入网站访问量。运行 `预览.ps1` 或在 `.site` 中运行 `npm run build:preview` 时，会尝试从公开访客簿读取近 7 天和 30 天的匿名汇总。图下注明汇总时间。`npm run build` 在本地只复用已有的 `.site/visits.local.json`，该文件由 Git 忽略。正式发布使用独立的汇总步骤。
+
 导入后在本地预览，确认文章内容后再发布。导入器目前也接受缺少发布标记的笔记，连接私人笔记库前需要先落实逐篇公开与附件选择。导入工具会拒绝 `_drafts` 目录内的笔记，以及标记了 `publish: false`、`published: false` 或 `draft: true` 的笔记。这个标记用于防止误导入；直接在 `content/_posts` 中创建的文章由 Hexo 规则处理，草稿应放入 `content/_drafts`。
 
 ## Obsidian 格式支持
