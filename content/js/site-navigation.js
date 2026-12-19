@@ -40,7 +40,7 @@
     dialog.setAttribute('aria-labelledby', title.id);
     dialog.tabIndex = -1;
     input.setAttribute('aria-label', '搜索文字和作品');
-    input.placeholder = '搜索文字与作品';
+    input.placeholder = '想找什么';
     input.autocomplete = 'off';
     input.enterKeyHint = 'search';
     const results = dialog.querySelector('#local-search-results');
@@ -64,37 +64,219 @@
     }
     clear.addEventListener('click', () => setQuery(''));
 
+    const root = document.documentElement;
+    const drawer = document.createElement('div');
+    drawer.className = 'search-drawer';
+    const preview = document.createElement('a');
+    preview.className = 'search-peek';
+    preview.tabIndex = -1;
+    preview.hidden = true;
+    dialog.append(drawer, preview);
+    const type = document.createElement('div');
+    type.className = 'search-word';
+    const measure = document.createElement('span');
+    measure.setAttribute('aria-hidden', 'true');
+    type.append(input, measure);
+    field.prepend(type);
     const guide = document.createElement('div');
     guide.className = 'search-guide';
-    const suggestions = document.createElement('div');
-    suggestions.className = 'search-suggestions';
-    suggestions.innerHTML = '<span>试试</span>';
-    for (const term of ['个人网站', '探险活宝', 'Python']) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = term;
-      button.addEventListener('click', () => setQuery(term));
-      suggestions.append(button);
-    }
+    const counts = document.createElement('span');
+    counts.textContent = '正在载入目录…';
     const other = document.createElement('div');
     other.className = 'search-other';
     other.innerHTML = '<a href="/language/">全部文字</a><a href="/works/">全部作品</a>';
-    const keys = document.createElement('span');
-    keys.className = 'search-keys';
-    keys.setAttribute('aria-hidden', 'true');
-    keys.textContent = '↑ ↓ 选择　 ↵ 打开　 Esc 关闭';
-    guide.append(suggestions, stats, other, keys);
-    field.after(guide);
+    guide.append(counts, stats, other);
 
-    let entries, loading;
-    let pending = false, openFirst = false;
+    const rail = document.createElement('div');
+    rail.className = 'search-rail';
+    const marker = document.createElement('div');
+    marker.className = 'search-marker';
+    marker.setAttribute('aria-hidden', 'true');
+    const shelf = document.createElement('ol');
+    shelf.className = 'search-result-list';
+    shelf.setAttribute('aria-label', '全部文字与作品');
+    rail.append(marker, shelf, results);
+    drawer.append(field, guide, rail);
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const narrow = matchMedia('(max-width: 780px)');
+    let open = false, closing = false, pending = false, openFirst = false;
+    let selected, peekTimer, entries, loading;
     const original = new WeakMap();
+    const area = () => input.value.trim() ? results : shelf;
+    const links = () => [...area().querySelectorAll('a[href]')];
+
+    function alignMarker() {
+      if (!selected?.isConnected || !open) return;
+      marker.style.height = selected.offsetHeight + 'px';
+      marker.style.transform = 'translate3d(0,' + selected.offsetTop + 'px,0)';
+    }
+
+    // Keep the original page in place behind this one, changing only the text.
+    function showPreview(link) {
+      if (selected !== link || !open || closing || narrow.matches) return;
+      const copy = document.createElement('div');
+      copy.className = 'peek-copy';
+      const section = link.querySelector('.search-kind').textContent;
+      const name = link.querySelector('.search-result-title').textContent;
+      const summary = link.querySelector('.search-result')?.textContent;
+      copy.innerHTML = '<span></span><strong></strong><p></p>';
+      copy.querySelector('span').textContent = section;
+      copy.querySelector('strong').textContent = name;
+      copy.querySelector('p').textContent = summary || '';
+      const old = preview.lastElementChild;
+      if (old && preview.href === link.href && old.textContent === copy.textContent && !preview.hidden) return;
+      const backwards = old && Number(preview.dataset.index) > link.parentElement.value;
+      const offset = backwards ? -10 : 10;
+      preview.dataset.index = link.parentElement.value;
+      preview.href = link.href;
+      preview.hidden = false;
+      preview.replaceChildren(copy);
+      if (reduced.matches || !old) return;
+      // Only retain the previous line-up while it fades. No queue on rapid changes.
+      old.setAttribute('aria-hidden', 'true');
+      preview.prepend(old);
+      old.animate([{opacity: .8}, {opacity: 0, transform: 'translateY(' + -offset + 'px)'}],
+        {duration: 115, fill: 'forwards'}).onfinish = () => old.remove();
+      copy.animate([{opacity: 0, transform: 'translateY(' + offset + 'px)'}, {opacity: 1, transform: 'none'}],
+        {duration: 210, easing: 'cubic-bezier(.22,.75,.25,1)'});
+    }
+
+    function select(link, hover = false) {
+      clearTimeout(peekTimer);
+      if (selected !== link) selected?.removeAttribute('data-current');
+      selected = link;
+      marker.classList.toggle('active', !!link);
+      if (!link) {
+        preview.hidden = true;
+        preview.replaceChildren();
+        return;
+      }
+      link.setAttribute('data-current', '');
+      alignMarker();
+      if (hover && !reduced.matches) peekTimer = setTimeout(() => showPreview(link), 90);
+      else showPreview(link);
+    }
+
+    // All links and previews come from the public catalogue or the native search result.
+    function row(link, number, info, heading, detail) {
+      const label = document.createElement('span');
+      label.className = 'search-kind';
+      label.textContent = info?.section?.replace(/\s*\/\s*/, ' · ') ||
+        (link.pathname.startsWith('/works/') ? '作品' : '文字');
+      const suffix = '· ' + label.textContent.split(' · ').at(-1);
+      if (heading.textContent.endsWith(suffix)) heading.textContent = heading.textContent.slice(0, -suffix.length).trimEnd();
+      link.parentElement.value = number;
+      const index = document.createElement('i');
+      index.setAttribute('aria-hidden', 'true');
+      index.textContent = String(number).padStart(2, '0');
+      link.replaceChildren(index, heading, label);
+      link.parentElement.querySelector('button')?.remove();
+      if (!detail) return;
+      const line = document.createElement('span');
+      line.className = 'search-result';
+      line.id = (shelf.contains(link) ? 'browse-note-' : 'hit-note-') + number;
+      line.textContent = detail.replace(/\s+/g, ' ').replace(/\.{3}$/, '…');
+      const fold = document.createElement('span');
+      fold.className = 'search-excerpt';
+      fold.append(line);
+      link.append(fold);
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'search-expand';
+      toggle.setAttribute('aria-label', heading.textContent + '的摘要');
+      toggle.setAttribute('aria-controls', line.id);
+      toggle.setAttribute('aria-expanded', 'false');
+      link.parentElement.append(toggle);
+    }
+
+    function populateShelf() {
+      const items = Object.entries(entries);
+      const works = items.filter(([, item]) => item.work).length;
+      counts.textContent = (items.length - works) + ' 篇文字　·　' + works + ' 件作品';
+      items.forEach(([url, info], i) => {
+        const li = document.createElement('li');
+        li.className = 'local-search-hit-item';
+        const link = document.createElement('a');
+        link.href = url;
+        const heading = document.createElement('span');
+        heading.className = 'search-result-title';
+        heading.textContent = info.title;
+        li.append(link);
+        shelf.append(li);
+        row(link, i + 1, info, heading, info.summary);
+      });
+    }
+
+    rail.addEventListener('click', event => {
+      const button = event.target.closest('.search-expand');
+      if (!button) return;
+      const expanding = button.getAttribute('aria-expanded') !== 'true';
+      rail.querySelectorAll('[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+      button.setAttribute('aria-expanded', String(expanding));
+      const item = button.parentElement;
+      select(item.querySelector('a'));
+      const reveal = () => {
+        if (open && item.isConnected && expanding) item.scrollIntoView({block: 'nearest', behavior: 'instant'});
+      };
+      if (reduced.matches) reveal();
+      else item.querySelector('.search-excerpt').addEventListener('transitionend', reveal, {once: true});
+    });
+    rail.addEventListener('pointerover', event => {
+      const link = event.target.closest('li')?.querySelector('a');
+      if (!pending && event.pointerType !== 'touch' && link && link !== selected) select(link, true);
+    });
+    rail.addEventListener('focusin', event => {
+      const link = event.target.closest('li')?.querySelector('a');
+      if (link && !pending) select(link);
+    });
+
+    // Don't capture a tap or a vertical scroll. A deliberate right drag on the
+    // list reveals the actual page underneath, even if the reader turns back.
+    let drag;
+    rail.addEventListener('pointerdown', event => {
+      if (!narrow.matches || reduced.matches || closing || event.pointerType !== 'touch' || !event.isPrimary) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width: drawer.offsetWidth, progress: 0 };
+    });
+    rail.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      const x = event.clientX - drag.x;
+      const y = Math.abs(event.clientY - drag.y);
+      if (!drag.captured) {
+        if (Math.max(Math.abs(x), y) < 10) return;
+        if (x < y * 1.4) { drag = null; return; }
+        rail.setPointerCapture(event.pointerId);
+        drag.captured = true;
+        root.classList.add('search-drag');
+      }
+      drag.progress = Math.max(0, Math.min(1, x / drag.width));
+      root.style.setProperty('--reveal', drag.progress);
+    });
+    function finishDrag(event) {
+      if (!drag || (event && drag.id !== event.pointerId)) return;
+      const dismiss = drag.progress > .28 && event?.type === 'pointerup' && !closing;
+      drag = null;
+      root.classList.remove('search-drag');
+      root.style.removeProperty('--reveal');
+      if (dismiss) {
+        root.classList.add('search-dismiss');
+        close.click();
+      }
+    }
+    rail.addEventListener('pointerup', finishDrag);
+    rail.addEventListener('pointercancel', finishDrag);
+    rail.addEventListener('lostpointercapture', event => {
+      // Touch capture first transfers from the original link to the list.
+      if (event.target === rail) finishDrag(event);
+    });
+
     function presentResults() {
       const list = results.querySelector('.search-result-list');
       if (!list || results.hidden || pending) return;
       const term = input.value.trim().toLowerCase();
       const words = term.split(/[-\s]+/).filter(Boolean);
       const matches = text => words.some(word => text?.toLowerCase().includes(word));
+      let index = 0;
       for (const link of list.querySelectorAll('a')) {
         const heading = link.querySelector('.search-result-title');
         if (!heading) continue;
@@ -102,26 +284,17 @@
         if (!original.has(link)) original.set(link, {title: heading.textContent, excerpt: snippet?.textContent});
         const { title, excerpt } = original.get(link);
         const info = entries?.[link.pathname];
-        const work = info?.work ?? link.pathname.startsWith('/works/');
-        const label = document.createElement('span');
-        label.className = 'search-kind';
-        label.textContent = info?.section?.replace(/\s*\/\s*/, ' · ') || (work ? '作品' : '文字');
-        const suffix = '· ' + label.textContent.split(' · ').at(-1);
-        const short = info?.title || (title.endsWith(suffix) ? title.slice(0, -suffix.length).trimEnd() : title);
+        const short = info?.title || title;
+        const section = info?.section || '';
         const summary = info?.summary || '';
         // Keep the matched exercise number or body fragment when the concise
         // editorial label alone doesn't explain why this result was returned.
-        const detail = matches(short) || matches(label.textContent) || matches(summary) ? summary || excerpt
+        const detail = matches(short) || matches(section) || matches(summary) ? summary || excerpt
           : matches(title) ? title.split(/[-、]/).find(matches) || title : excerpt || summary;
         heading.title = title;
         heading.textContent = short;
-        link.replaceChildren(heading, label);
-        if (detail) {
-          const line = document.createElement('span');
-          line.className = 'search-result';
-          line.textContent = detail.replace(/\s+/g, ' ').replace(/\.{3}$/, '…');
-          link.append(line);
-        }
+        row(link, ++index, info, heading, detail);
+        const label = link.querySelector('.search-kind');
         // One accent per row. Render user text with text nodes only.
         for (const node of [heading, label, link.querySelector('.search-result')]) {
           if (!node || !matches(node.textContent)) continue;
@@ -139,44 +312,71 @@
         const name = row.querySelector('.search-result-title')?.title.toLowerCase() || '';
         return name === term || name.includes('（' + term + '）');
       });
-      if (exact && exact !== list.firstElementChild) list.prepend(exact);
+      if (exact && exact !== list.firstElementChild) {
+        list.prepend(exact);
+        [...list.children].forEach((item, i) => {
+          item.value = i + 1;
+          item.querySelector('i').textContent = String(i + 1).padStart(2, '0');
+        });
+      }
+    }
+
+    function refreshSelection(keep = false) {
+      if (!open || closing || pending) return;
+      const items = links();
+      const active = keep && items.find(a => a.pathname === selected?.pathname);
+      if (!active) rail.scrollTop = 0;
+      select(active || items[0]);
     }
 
     function loadLabels() {
       if (loading) return;
-      loading = fetch('/search-labels.json').then(response => response.json()).then(data => {
+      loading = fetch('/search-labels.json?v=20261219c').then(response => {
+        if (!response.ok) throw new Error('No catalogue');
+        return response.json();
+      }).then(data => {
         entries = data;
+        populateShelf();
         presentResults();
-      }).catch(() => { loading = null; }); // Native titles and snippets work without labels.
+        refreshSelection(true);
+      }).catch(() => {
+        counts.textContent = '可直接输入关键词';
+        loading = null;
+        updateField();
+      });
     }
 
     function updateField() {
       const active = !!input.value.trim();
       const hits = !!results.querySelector('.local-search-hit-item');
+      measure.textContent = input.value || input.placeholder;
       clear.hidden = !input.value;
-      suggestions.hidden = active;
+      counts.hidden = active;
+      // Hold the previous list in place through the native search debounce.
+      shelf.hidden = active && (!pending || hits || shelf.hidden);
+      shelf.inert = pending;
       stats.hidden = !active;
-      other.hidden = !active || hits || pending;
-      keys.hidden = !active || !hits || pending;
+      other.hidden = active ? (hits || pending) : !!(entries || loading);
       results.hidden = !active || !hits;
     }
 
-    // The theme debounces input. Never open a stale hit while it is waiting.
     input.addEventListener('input', () => {
       pending = !!input.value.trim();
       openFirst = false;
+      clearTimeout(peekTimer);
       results.inert = pending;
       dialog.classList.toggle('search-pending', pending);
       updateField();
+      if (!pending) refreshSelection();
     });
     new MutationObserver(() => {
       pending = false;
       results.inert = false;
-      results.scrollTop = 0;
       dialog.classList.remove('search-pending');
       updateField();
       presentResults();
-      if (openFirst && document.activeElement === input) results.querySelector('a[href]')?.click();
+      refreshSelection();
+      if (openFirst && open && !closing && document.activeElement === input) results.querySelector('a[href]')?.click();
       openFirst = false;
     }).observe(stats, {childList: true});
 
@@ -186,24 +386,55 @@
       dialog.classList.toggle('is-compact', height < 420);
       dialog.style.setProperty('--view-height', height + 'px');
       dialog.style.setProperty('--view-top', (view?.offsetTop || 0) + 'px');
+      alignMarker();
+      if (selected && !pending && !narrow.matches) showPreview(selected);
     }
 
-    // Butterfly changes display when opening and after its closing animation.
-    let open = false;
     const openButton = () => document.querySelector('#search-button > .search');
+    function setOrigin() {
+      const bounds = openButton()?.getBoundingClientRect();
+      const width = drawer.offsetWidth;
+      const x = bounds && bounds.bottom > 0 && bounds.top < innerHeight
+        ? bounds.left + bounds.width / 2 - (root.clientWidth - width) : width - 32;
+      drawer.style.setProperty('--from-x', Math.max(28, Math.min(width - 28, x)) + 'px');
+      drawer.style.setProperty('--from-y', Math.max(24, Math.min(88, (bounds?.top || 0) + 20)) + 'px');
+      root.style.setProperty('--read-origin', (scrollY + innerHeight / 2) + 'px');
+      root.style.setProperty('--search-gap', document.body.style.paddingRight || '0px');
+    }
+
+    // The native mask and dialog each wait for their own animationend to close.
+    // Use transitions on descendants so they cannot end the dialog prematurely.
     const observer = new MutationObserver(() => {
       const visible = dialog.style.display === 'block';
+      if (visible && dialog.style.animationName === 'search_close') {
+        closing = true;
+        finishDrag();
+        clearTimeout(peekTimer);
+        openFirst = false;
+        root.classList.remove('search-open');
+        return;
+      }
       if (visible === open) return;
       open = visible;
       if (open) {
+        closing = false;
+        setOrigin();
+        root.classList.add('search-locked');
         sizePanel();
+        window.addEventListener('resize', sizePanel);
         window.visualViewport?.addEventListener('resize', sizePanel);
         window.visualViewport?.addEventListener('scroll', sizePanel);
-        updateField();
         loadLabels();
-        (getComputedStyle(input).visibility === 'visible' ? input : dialog).focus({preventScroll: true});
+        updateField();
+        refreshSelection(true);
+        // Commit the collapsed geometry before starting the reversible transition.
+        drawer.getBoundingClientRect();
+        root.classList.add('search-open');
+        input.focus({preventScroll: true});
       } else {
-        openFirst = false;
+        root.classList.remove('search-locked', 'search-open', 'search-dismiss');
+        closing = false;
+        window.removeEventListener('resize', sizePanel);
         window.visualViewport?.removeEventListener('resize', sizePanel);
         window.visualViewport?.removeEventListener('scroll', sizePanel);
         const previous = returnFromSearch?.isConnected && returnFromSearch !== document.body;
@@ -215,7 +446,7 @@
 
     window.addEventListener('search:loaded', () => {
       queueMicrotask(() => {
-        if (open && document.activeElement === dialog) input.focus({preventScroll: true});
+        if (open && !closing && document.activeElement === dialog) input.focus({preventScroll: true});
         // The reader can start typing while Butterfly downloads the index.
         if (input.value.trim()) {
           const requested = openFirst;
@@ -236,26 +467,26 @@
       }
     });
     dialog.addEventListener('keydown', event => {
+      if (closing) return;
       if (event.isComposing || event.keyCode === 229) {
         if (event.key === 'Escape') event.stopPropagation();
         return;
       }
       const plain = !event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey;
       if (event.key === 'Escape') openFirst = false;
-      if (plain && event.key === 'Enter' && event.target === input && input.value.trim()) {
+      if (plain && event.key === 'Enter' && event.target === input) {
         event.preventDefault();
         if (pending) openFirst = true;
-        else results.querySelector('a[href]')?.click();
+        else (selected?.isConnected ? selected : links()[0])?.click();
         return;
       }
       if (plain && !pending && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-        const area = input.value.trim() ? results : suggestions;
-        const links = [...area.querySelectorAll('a[href], button')];
-        const current = links.indexOf(event.target);
-        if (links.length && (current >= 0 || event.target === input)) {
+        const items = links();
+        const current = items.indexOf(event.target);
+        if (items.length && (current >= 0 || event.target === input)) {
           event.preventDefault();
           const next = current + (event.key === 'ArrowDown' ? 1 : -1);
-          const target = links[next] || (current < 0 ? links.at(-1) : input);
+          const target = items[next] || (current < 0 ? items.at(-1) : input);
           tabbedAway = target !== input;
           target.focus();
         }
@@ -263,7 +494,7 @@
       if (event.key !== 'Tab') return;
       tabbedAway = event.target === input;
       const controls = [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href]')]
-        .filter(node => !node.closest('[inert]') && node.getClientRects().length && getComputedStyle(node).visibility === 'visible');
+        .filter(node => node.tabIndex >= 0 && !node.closest('[inert]') && node.getClientRects().length && getComputedStyle(node).visibility === 'visible');
       if (!controls.length) return;
       const first = controls[0], last = controls[controls.length - 1];
       if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {

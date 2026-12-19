@@ -60,8 +60,8 @@ inject:
     - '<link rel="stylesheet" href="/css/shell.css">'
     - '<link rel="stylesheet" href="/css/editorial-pages.css">'
     - '<link rel="stylesheet" href="/css/reading.css">'
-    - '<link rel="stylesheet" href="/css/search.css?v=20261219">'
+    - '<link rel="stylesheet" href="/css/search.css?v=20261219c">'
     - '<link rel="stylesheet" href="/css/author.css">'
   bottom:
-    - '<script defer src="/js/site-navigation.js?v=20261219"></script>'
+    - '<script defer src="/js/site-navigation.js?v=20261219c"></script>'
     - '<script defer src="/js/visit-preference.js"></script>'

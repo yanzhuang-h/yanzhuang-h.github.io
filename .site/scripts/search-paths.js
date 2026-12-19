@@ -2,6 +2,7 @@
 
 const catalogueTitles = require('../lib/catalogue-titles.cjs');
 const { cardFor } = require('../lib/share-cards.cjs');
+const { unescapeHTML } = require('hexo-util');
 
 // The index contains both writing and works. Keep Butterfly's live count neutral.
 hexo.extend.filter.register('before_generate', function () {
@@ -34,14 +35,27 @@ hexo.extend.filter.register('after_generate', async function () {
 
   // Keep display copy out of the text used for matching and ranking. Only
   // entries in the published index can supply a label or a preview.
-  const entries = {};
-  for (const [, url] of fixed.matchAll(/<url>\/(posts\/[^<]+|works\/[^<]+)<\/url>/g)) {
+  const entries = new Map();
+  const published = new Map(hexo.locals.get('posts').toArray()
+    .map(post => [post.path.replace(/^\/+/, ''), post.date.valueOf()]));
+  const descriptions = new Map(hexo.locals.get('pages').toArray()
+    .filter(page => page.type === 'work' && page.description && page.published !== false && !page.draft)
+    .map(page => [page.path.replace(/^\/+/, '').replace(/\/index\.html$/, '/'), page.description]));
+  for (const [, name, url] of fixed.matchAll(/<title>([^<]+)<\/title>\s*<url>\/(posts\/[^<]+|works\/[^<]+)<\/url>/g)) {
     const card = cardFor(url);
     const work = url.startsWith('works/');
-    entries['/' + url] = {
-      work, title: catalogueTitles[url]?.[0], section: card?.section,
-      summary: card?.description || card?.subtitle
-    };
+    entries.set('/' + url, {
+      work, title: catalogueTitles[url]?.[0] || unescapeHTML(name), section: card?.section,
+      summary: card?.description || descriptions.get(url) || card?.subtitle
+    });
   }
-  hexo.route.set('search-labels.json', JSON.stringify(entries));
+  // Only the unfiltered shelf has an editorial order. Queries keep SearchDB's ranking.
+  const featured = ['/posts/84e116002afa105a.html', '/works/site/', '/works/at/', '/works/aitc/', '/works/forgecode/'];
+  const order = ([url, item]) => {
+    const rank = featured.indexOf(url);
+    return rank >= 0 ? rank : featured.length + (item.work ? 0 : 1);
+  };
+  const labels = [...entries].sort((a, b) => order(a) - order(b) ||
+    (published.get(b[0].slice(1)) || 0) - (published.get(a[0].slice(1)) || 0));
+  hexo.route.set('search-labels.json', JSON.stringify(Object.fromEntries(labels)));
 });
