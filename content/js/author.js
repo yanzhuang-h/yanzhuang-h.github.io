@@ -25,15 +25,51 @@
   const items=Array.from(reel.querySelectorAll('.print'))
   const controls=reel.querySelector('.flip-tools')
   const number=n=>String(n).padStart(2,'0')
+  const still=matchMedia('(prefers-reduced-motion: reduce)')
+  let moving=[]
+  function settle(){
+   moving.forEach(animation=>animation.cancel())
+   moving=[]
+   for(const item of items){
+    item.inert=false
+    item.removeAttribute('data-retiring')
+   }
+  }
+  // The prints share a grid cell. Only the incoming one can receive focus.
+  function exchange(previous,next,step){
+   if(still.matches||!next.animate)return
+   previous.inert=true
+   previous.setAttribute('data-retiring','')
+   const depart=previous.animate([
+    {opacity:1,transform:'none'},
+    {opacity:0,transform:`translateX(${-step*8}%) rotate(${-step*1.5}deg)`}
+   ],{duration:155,easing:'ease-in',fill:'forwards'})
+   depart.onfinish=()=>{
+    previous.removeAttribute('data-retiring')
+    previous.inert=false
+    depart.cancel()
+   }
+   const enter=(node,transform,duration,delay)=>node.animate(
+    [{opacity:0,transform},{opacity:1,transform:'none'}],
+    {duration,delay,easing:'cubic-bezier(.2,.74,.18,1)',fill:'backwards'})
+   moving=[depart,
+    enter(next.querySelector('.illustration'),`translateX(${step*12}%) rotate(${step*2}deg)`,355,65),
+    enter(next.querySelector('h3'),'translateY(6px)',225,110),
+    enter(next.querySelector('.cue'),'translateY(4px)',210,145)]
+  }
   let current=0
   function choose(delta) {
-   const moveFocus=items[current]===document.activeElement
-   items[current].hidden=true
+   settle()
+   const previous=items[current]
+   const moveFocus=previous===document.activeElement
+   previous.hidden=true
    current=(current+delta+items.length)%items.length
    items[current].hidden=false
+   exchange(previous,items[current],delta)
    if(moveFocus)items[current].focus({preventScroll:true})
    controls.querySelector('span').textContent=number(current+1)+' / '+number(items.length)
   }
+  addEventListener('pagehide',settle)
   for (const b of controls.querySelectorAll('button'))b.addEventListener('click',()=>choose(Number(b.dataset.step)))
   reel.addEventListener('keydown',e=>{
    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight'].includes(e.key))return

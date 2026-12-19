@@ -102,7 +102,7 @@ block content
                   a(href=url_for(note.url) title=note.hasSketch ? note.shortTitle : note.title)= note.shortTitle
                   if note.hasSketch
                     a.diary-detail(href=url_for(note.url + '#sketch')) 看草图 ↗
-    script(defer src=url_for('js/author.js'))
+    script(defer src=url_for('js/author.js')+'?v=20261219')
   else if page.type === 'editorial-language'
     link(rel='stylesheet' href=url_for('css/library.css'))
     article.editorial-language.library
@@ -137,7 +137,7 @@ block content
                     else if note.emphasis
                       small.library-quote= note.emphasis
     if page.count > 1
-      script(defer src=url_for('js/library.js'))
+      script(defer src=url_for('js/library.js')+'?v=20261219')
   else if page.type === 'editorial-works'
     link(rel='stylesheet' href=url_for('css/work-catalogue.css'))
     if page.gallery.some(project => project.mountain) || page.works.some(work => work.fold_image)
@@ -162,8 +162,11 @@ block content
             else if project.art === 'lake'
               a(href=url_for('evolution/') aria-label='查看窄门的改版记录')
                 img(width=1600 height=740 src=url_for('img/kite-lake.webp') alt='湖中纸船和红风筝')
+            else if page.singleWork
+              +illustration(project, false)
             else
-              +illustration(project, index > 0)
+              a.print-link(href=url_for('works/' + project.id + '/') aria-label='查看作品 ' + project.title)
+                +illustration(project, index > 0)
           .folio-copy
             .kind
               span= project.kind

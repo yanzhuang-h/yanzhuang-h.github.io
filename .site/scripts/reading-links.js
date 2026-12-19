@@ -99,13 +99,18 @@ hexo.extend.filter.register('_after_html_render', function (html, { page, site }
   if (headEnd < 0) return html;
   let head = html.slice(0, headEnd);
   let body = html.slice(headEnd);
+  // These small deferred scripts lay out the article heading and postage.
+  // Have the final geometry in place for the browser's first snapshot.
+  if (page.type === 'guestbook') {
+    head += '<script defer blocking="render" src="' + linkURL(this, 'js/guestbook-letters.js') + '"></script>';
+  }
   if (page.__post || page.type === 'resume' || page.type === 'manuscript') {
     const href = path => linkURL(this, path);
     const key = cleanPath(page.path);
     const [short, series] = catalogueTitles[key] || [];
     const attributes = short ? ' data-short="' + escapeHTML(short) + '" data-series="' + escapeHTML(series || '') + '"' : '';
     head += '<link rel="stylesheet" href="' + href('css/reader.css') + '"><script src="' +
-      href('js/reader.js') + '" defer' + attributes + '></script>';
+      href('js/reader.js') + '" defer blocking="render"' + attributes + '></script>';
     const nav = page.__post && seriesNav(key, site.posts, href);
     if (nav) {
       body = body.replace(/<article\b[^>]*\bid="article-container"[^>]*>[\s\S]*?<\/article>/,

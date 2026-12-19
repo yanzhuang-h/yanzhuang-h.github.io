@@ -651,14 +651,6 @@
       mode.addEventListener('click', () => themeToggle.click());
       themeToggle.addEventListener('click', () => requestAnimationFrame(updateLabel));
     }
-    const path = location.pathname.replace(/index\.html$/, '');
-    for (const link of nav.querySelectorAll('a[href]')) {
-      if (link.pathname === path) link.setAttribute('aria-current', 'page');
-      else if (link.pathname === '/language/' && /^\/(?:language|tags|categories|archives|posts|manuscripts)\//.test(path)) link.setAttribute('aria-current', 'location');
-      else if (link.pathname === '/works/' && path.startsWith('/works/')) link.setAttribute('aria-current', 'location');
-      else if (link.pathname === '/about/' && ['/resume/', '/guestbook/'].includes(path)) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    }
     prepareSearch(nav.querySelector('#search-button > .search'));
     for (const [selector, name] of [['#search-button > .search', '搜索'], ['#local-search .search-close-button', '关闭搜索']]) {
       const control = document.querySelector(selector);

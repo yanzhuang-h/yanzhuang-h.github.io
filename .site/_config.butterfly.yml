@@ -11,6 +11,7 @@ avatar:
   effect: false
 favicon: /img/favicon.png
 disable_top_img: true
+enter_transitions: false
 cover:
   index_enable: false
   aside_enable: false
@@ -61,7 +62,10 @@ inject:
     - '<link rel="stylesheet" href="/css/editorial-pages.css">'
     - '<link rel="stylesheet" href="/css/reading.css">'
     - '<link rel="stylesheet" href="/css/search.css?v=20261219c">'
-    - '<link rel="stylesheet" href="/css/author.css">'
+    - '<link rel="stylesheet" href="/css/author.css?v=20261219">'
+    - '<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>'
+    - '<link rel="stylesheet" href="/css/motion.css?v=20261219">'
+    - '<script defer blocking="render" src="/js/page-motion.js?v=20261219"></script>'
   bottom:
-    - '<script defer src="/js/site-navigation.js?v=20261219c"></script>'
+    - '<script defer src="/js/site-navigation.js?v=20261219d"></script>'
     - '<script defer src="/js/visit-preference.js"></script>'

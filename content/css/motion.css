@@ -1,0 +1,96 @@
+/* Paper stays in place. Only the selected print, title or stamp travels. */
+/* The theme enables the footer control after the first capture. Reserve its
+   line box so fragment targets near the end of a short page don't shift. */
+#footer #footer-mode[hidden] { display: block; visibility: hidden; }
+#page-header #nav .menus_item a:has(.nav-rule) {
+  position: relative;
+  text-decoration: none;
+}
+.nav-rule {
+  position: absolute;
+  inset: auto 0 6px;
+  height: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.folio-plate .print-link { display: block; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .folio-plate .print-link img { transition: transform .32s var(--glide); }
+  .folio-plate .print-link:is(:hover, :focus-visible) img { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --glide: cubic-bezier(.23,.76,.23,1);
+    --settle: cubic-bezier(.29,.04,.18,1);
+  }
+  #nav #blog-info { view-transition-name: signature; }
+  #nav #menus { view-transition-name: navigation; }
+  #nav .nav-rule { view-transition-name: current-section; }
+  [data-passage="letter"] { view-transition-name: letter; }
+  [data-passage="plate"] { view-transition-name: plate; }
+  [data-passage="bookmark"] { view-transition-name: bookmark; }
+  [data-passage="headline"] {
+    view-transition-name: headline;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  ::view-transition { background: var(--paper); }
+  ::view-transition-group(*) {
+    animation-duration: 330ms;
+    animation-timing-function: var(--glide);
+  }
+  ::view-transition-old(root) { animation: leave-paper 165ms ease-in both; }
+  ::view-transition-new(root) { animation: read-paper 260ms 62ms ease-out both; }
+  :root[data-arrival="headline"]::view-transition-new(root),
+  :root[data-arrival="plate"]::view-transition-new(root) {
+    animation: read-paper 240ms 140ms ease-out both;
+  }
+  @keyframes leave-paper { to { opacity: 0; } }
+  @keyframes read-paper { from { opacity: 0; transform: translateY(7px); } }
+
+  ::view-transition-group(signature), ::view-transition-group(navigation) { z-index: 2; }
+  ::view-transition-group(current-section) { z-index: 3; animation-timing-function: var(--settle); }
+  ::view-transition-new(current-section):only-child {
+    animation: draw-rule 300ms var(--glide) both;
+    transform-origin: left;
+  }
+  @keyframes draw-rule { from { transform: scaleX(0); } }
+
+  ::view-transition-group(headline), ::view-transition-group(plate),
+  ::view-transition-group(letter), ::view-transition-group(bookmark) {
+    animation-duration: 430ms;
+    animation-timing-function: var(--settle);
+    z-index: 1;
+  }
+  ::view-transition-group(headline) { animation-timing-function: var(--glide); }
+  ::view-transition-old(headline), ::view-transition-new(headline),
+  ::view-transition-old(plate), ::view-transition-new(plate) {
+    height: 100%;
+    object-fit: contain;
+  }
+  ::view-transition-old(headline), ::view-transition-new(headline) { object-position: left center; }
+  ::view-transition-group(letter) { animation-duration: 535ms; }
+  ::view-transition-old(letter), ::view-transition-new(letter) {
+    height: 100%;
+    object-fit: cover;
+    object-position: 72% center;
+  }
+  :root[data-arrival="letter"]::view-transition-old(letter) {
+    animation: leave-paper 160ms 345ms both;
+  }
+  :root[data-arrival="letter"]::view-transition-new(letter) {
+    animation: receive-letter 180ms 334ms both;
+  }
+  :root[data-arrival="lake"]::view-transition-old(letter) { animation: leave-paper 125ms both; }
+  :root[data-arrival="lake"]::view-transition-new(letter) { animation: receive-letter 135ms both; }
+  @keyframes receive-letter { from { opacity: 0; } }
+  ::view-transition-old(*):only-child { animation: leave-paper 135ms both; }
+  ::view-transition-new(*):only-child { animation: read-paper 230ms var(--glide) both; }
+
+  @supports not (view-transition-name: signature) {
+    #content-inner { animation: read-paper .22s var(--glide); }
+  }
+}
