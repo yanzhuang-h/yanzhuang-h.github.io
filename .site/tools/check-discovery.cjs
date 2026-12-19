@@ -36,6 +36,12 @@ const search = entries('search.xml').map(entry => {
 const privateText = /[a-z]:[\\/]Users[\\/]|\.obsidian[\\/]|xsec_token=|127\.0\.0\.1:\d+/i;
 assert.doesNotMatch(read('search.xml').toString(), privateText);
 assert.deepEqual(search.sort(), [...posts, ...works].sort(), 'Search must match the public catalogues exactly');
+const labels = JSON.parse(read('search-labels.json'));
+assert.doesNotMatch(JSON.stringify(labels), privateText);
+assert.deepEqual(Object.keys(labels).sort(), search, 'Preview labels must match the public search index');
+for (const [url, label] of Object.entries(labels)) {
+  assert.equal(label.work, works.includes(url), 'Wrong search category for ' + url);
+}
 const sitemap = new JSDOM(read('sitemap.xml').toString(), { contentType: 'application/xml' });
 const urls = [...sitemap.window.document.querySelectorAll('loc')].map(node => node.textContent);
 assert.equal(new Set(urls).size, urls.length, 'Duplicate sitemap location');

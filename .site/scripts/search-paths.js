@@ -1,11 +1,16 @@
 'use strict';
 
 const catalogueTitles = require('../lib/catalogue-titles.cjs');
+const { cardFor } = require('../lib/share-cards.cjs');
 
 // The index contains both writing and works. Keep Butterfly's live count neutral.
 hexo.extend.filter.register('before_generate', function () {
   const { i18n } = this.theme;
-  i18n.set('zh-CN', { ...i18n.get('zh-CN'), 'search.local_search.hits_stats': '共找到 ${hits} 条结果' });
+  i18n.set('zh-CN', {
+    ...i18n.get('zh-CN'),
+    'search.local_search.hits_stats': '共 ${hits} 条结果',
+    'search.local_search.hits_empty': '没有找到相关内容'
+  });
 });
 
 // Hexo 8 may expose a leading slash in post.path. SearchDB also prefixes
@@ -26,4 +31,17 @@ hexo.extend.filter.register('after_generate', async function () {
     }
   );
   if (fixed !== xml) hexo.route.set(search.path, fixed);
+
+  // Keep display copy out of the text used for matching and ranking. Only
+  // entries in the published index can supply a label or a preview.
+  const entries = {};
+  for (const [, url] of fixed.matchAll(/<url>\/(posts\/[^<]+|works\/[^<]+)<\/url>/g)) {
+    const card = cardFor(url);
+    const work = url.startsWith('works/');
+    entries['/' + url] = {
+      work, title: catalogueTitles[url]?.[0], section: card?.section,
+      summary: card?.description || card?.subtitle
+    };
+  }
+  hexo.route.set('search-labels.json', JSON.stringify(entries));
 });
